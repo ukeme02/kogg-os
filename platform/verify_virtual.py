@@ -88,11 +88,18 @@ def verify(adb, serial, select_home=False):
     require(any(h.startswith(STOCK + "/") for h in homes), "Launcher3 Home is unavailable.")
     print("PASS  KoggHome is built into /product and both Home choices are available.")
 
-    display_settings = package("query-activities", "--components", "--user", "0",
+    settings_entries = package("query-activities", "--components", "--user", "0",
                                "-a", "com.android.settings.action.EXTRA_SETTINGS", "-p", APP)
-    require(APP + "/.MainActivity" in display_settings.splitlines(),
-            "Mini screen has no discoverable Settings entry.")
-    print("PASS  The Mini screen activity responds to Settings discovery.")
+    for action, component_name in (
+        ("android.service.notification.action.SETTINGS_HOME", ".MainActivity"),
+        (APP + ".NOTIFICATION_SETTINGS", ".MiniAlertSettings"),
+    ):
+        expected = APP + "/" + component_name
+        require(expected in settings_entries.splitlines(), f"Missing Settings entry {component_name}.")
+        resolved = package("resolve-activity", "--components", "--user", "0", "-a", action,
+                           "-c", "android.intent.category.DEFAULT", "-p", APP)
+        require(resolved == expected, f"{action} does not resolve to {component_name}.")
+    print("PASS  The Display and Notifications entries and alert settings links resolve.")
 
     def resource(pkg, key):
         return shell("cmd", "overlay", "lookup", "--user", "0", pkg, f"{pkg}:string/{key}")

@@ -27,6 +27,7 @@ public final class HomeActivity extends Activity {
     private Crystal glass;
     private FrameLayout root,area,overlay;
     private InboxView inbox;
+    private boolean pendingInbox;
     private QuickPanel quickPanel;
     private LinearLayout desktop,pinsA,pinsB,dock;
     private final String[] slots=new String[12];
@@ -122,9 +123,12 @@ public final class HomeActivity extends Activity {
         if(Build.VERSION.SDK_INT>=33)getOnBackInvokedDispatcher().registerOnBackInvokedCallback(0,this::back);
         if(STUDIO.equals(getIntent().getAction()))root.post(this::studioPage);
         if(PanelTile.ACTION.equals(getIntent().getAction()))root.post(this::quickPage);
+        pendingInbox=b==null && InboxTile.ACTION.equals(getIntent().getAction())
+                && (getIntent().getFlags()&Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY)==0;
     }
     @Override public void onNewIntent(Intent i){
         super.onNewIntent(i);setIntent(i);
+        pendingInbox=InboxTile.ACTION.equals(i.getAction());
         if(STUDIO.equals(i.getAction()))studioPage();
         else if(PanelTile.ACTION.equals(i.getAction()))quickPage();
         else close();
@@ -138,6 +142,10 @@ public final class HomeActivity extends Activity {
         IntentFilter f=new IntentFilter(Intent.ACTION_BATTERY_CHANGED);
         if(Build.VERSION.SDK_INT>=33)registerReceiver(power,f,Context.RECEIVER_NOT_EXPORTED);else registerReceiver(power,f);
         sync();
+        if(pendingInbox){
+            pendingInbox=false;
+            inboxPage();
+        }
     }
     @Override protected void onPause(){
         if(inbox!=null)close();
@@ -523,6 +531,7 @@ public final class HomeActivity extends Activity {
         RearCameraActivity.open(this,false);
     }
     private void inboxPage(){
+        if(!Alerts.unlocked(this))return;
         FrameLayout host=overlay("inbox");
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         inbox=new InboxView(this,glass,this::close,RearLink::replyFromHome);
@@ -565,6 +574,7 @@ public final class HomeActivity extends Activity {
         }
         heading(group,"System");
         row(group,"control","Add KOGG controls tile","Open the panel from Android Quick Settings",()->PanelTile.request(this));
+        row(group,"bell","Add KOGG inbox tile","Open notifications from Android Quick Settings",()->InboxTile.request(this));
         row(group,"up","KOGG-OS updates","Version, signed updates and Android settings",this::updatesPage);
         row(group,"settings","Phone settings","Apps, accessibility, privacy and more",this::settingsPage);
         row(group,"home",isHome()?"Change default Home":"Use KOGG-OS as Home","Choose your home app",this::chooseHome);
@@ -574,6 +584,7 @@ public final class HomeActivity extends Activity {
     private void settingsPage(){
         LinearLayout group=page("settings","Phone settings");
         row(group,"control","Add KOGG controls tile","Access the panel from Android Quick Settings",()->PanelTile.request(this));
+        row(group,"bell","Add KOGG inbox tile","Open notifications from Android Quick Settings",()->InboxTile.request(this));
         row(group,"mini","Mini screen","Controls, notifications and rotation",this::miniScreen);
         row(group,"type","Interface font",KoggType.names[KoggType.choice()],this::typePage);
         row(group,"access","Accessibility","Screen reader, magnification and text size",()->open(Settings.ACTION_ACCESSIBILITY_SETTINGS));

@@ -63,7 +63,10 @@ class StageTest(unittest.TestCase):
                     for s in m.findall("application/service")
                     if s.get(a+"permission") == "android.permission.BIND_QUICK_SETTINGS_TILE"
                     and s.get(a+"exported") == "true"}
-        self.assertEqual(declared, set(stage.CUSTOM))
+        # Inbox remains available via Edit without displacing another default tile.
+        inbox = f"custom({stage.PACKAGE}/.InboxTile)"
+        self.assertNotIn(inbox, stage.CUSTOM)
+        self.assertEqual(declared, set(stage.CUSTOM) | {inbox})
 
     def test_reject_wrong_tag_or_board(self):
         for path in (self.manifest, self.base):

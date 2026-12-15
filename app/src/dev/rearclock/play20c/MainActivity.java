@@ -41,11 +41,13 @@ public final class MainActivity extends Activity {
     private final Button[] tabs=new Button[PAGES.length];
     private SharedPreferences prefs;
     private LinearLayout root,body;
+    private ScrollView scroll;
+    private TextView notificationHeading;
     private FrameLayout stage;
     private RearPanel preview;
     private TextView status,tip,startPage,rotation,access,clockStyle,privacy;
     private Switch power,popups,details;
-    private boolean pendingToggle;
+    private boolean pendingToggle,pendingNotifications;
     private int accent,initialFamily;
 
     private int dp(int value){return Math.round(value*getResources().getDisplayMetrics().density);}
@@ -91,7 +93,10 @@ public final class MainActivity extends Activity {
         if(changed)((View)s.getParent()).sendAccessibilityEvent(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED);
     }
     private LinearLayout section(String name){
-        TextView heading=text(name,17,WHITE);heading.setPadding(dp(4),0,0,0);
+        return section(text(name,17,WHITE));
+    }
+    private LinearLayout section(TextView heading){
+        heading.setPadding(dp(4),0,0,0);
         if(Build.VERSION.SDK_INT>=28)heading.setAccessibilityHeading(true);
         body.addView(heading,layout(FILL,WRAP,22));
         LinearLayout group=line(false);group.setBackground(surface(0x14e2eaff,23));
@@ -166,7 +171,7 @@ public final class MainActivity extends Activity {
         power.setTypeface(KoggType.ui(false));power.setMinWidth(dp(48));
         power.setMinHeight(dp(48));power.setOnClickListener(v->toggle());
         header.addView(power,layout(WRAP,WRAP,0));
-        ScrollView scroll=new ScrollView(this);
+        scroll=new ScrollView(this);
         scroll.setVerticalScrollBarEnabled(false);
         root.addView(scroll,new LinearLayout.LayoutParams(FILL,0,1));
         body=line(false);body.setPadding(dp(17),dp(5),dp(17),dp(30));
@@ -179,7 +184,7 @@ public final class MainActivity extends Activity {
             updateTabs();
             if(RearLink.active() && RearLink.page()!=preview.page())RearLink.page(this,preview.page());
         });
-        pendingToggle=saved==null && RearTile.ACTION_TOGGLE.equals(getIntent().getAction());
+        if(saved==null)route(getIntent());
     }
 
     private void buildPreview(){
@@ -221,7 +226,8 @@ public final class MainActivity extends Activity {
         rotation=row(panel,"Rotate mini screen","",null,()->{
             prefs.edit().putInt("turns",(prefs.getInt("turns",1)+1)&3).apply();render();RearLink.apply();
         });
-        LinearLayout alerts=section("Notifications");
+        notificationHeading=text("Notifications",17,WHITE);
+        LinearLayout alerts=section(notificationHeading);
         access=row(alerts,"Notification access","",null,this::notificationSettings);
         popups=indicator();
         row(alerts,"Message pop-ups","Show new messages for six seconds",popups,()->set("popups",!popups.isChecked()));
@@ -236,6 +242,7 @@ public final class MainActivity extends Activity {
         LinearLayout actions=section("Quick access");
         row(actions,"Add Mini screen tile","Start or stop the rear panel",null,()->RearTile.request(this));
         row(actions,"Add KOGG controls tile","Open the quick panel from other apps",null,()->PanelTile.request(this));
+        row(actions,"Add KOGG inbox tile","Read notifications after unlocking",null,()->InboxTile.request(this));
         row(actions,"HONOR Mini screen settings","Wake gestures and screen timeout",null,()->HomeActivity.honorSettings(this));
         TextView stock=text("Hold the rear screen for a second to return to HONOR’s controls.",13,DIM);
         stock.setPadding(dp(5),0,dp(5),0);body.addView(stock,layout(FILL,WRAP,10));
@@ -320,8 +327,14 @@ public final class MainActivity extends Activity {
         else RearLink.page(this,preview.page());
         rearChanged();
     }
+    private void route(Intent i){
+        String action=i.getAction();
+        pendingToggle=RearTile.ACTION_TOGGLE.equals(action);
+        pendingNotifications="android.service.notification.action.SETTINGS_HOME".equals(action)
+                || "dev.rearclock.play20c.NOTIFICATION_SETTINGS".equals(action);
+    }
     @Override protected void onNewIntent(Intent i){
-        super.onNewIntent(i);pendingToggle=RearTile.ACTION_TOGGLE.equals(i.getAction());
+        super.onNewIntent(i);route(i);
     }
     @Override protected void onActivityResult(int code,int result,Intent data){
         super.onActivityResult(code,result,data);
@@ -341,6 +354,12 @@ public final class MainActivity extends Activity {
             pendingToggle=false;
             root.post(()->{if(!isFinishing()&&!isDestroyed())toggle();});
         } else RearLink.restore(this);
+        if(pendingNotifications){
+            pendingNotifications=false;
+            scroll.post(()->{
+                if(!isFinishing()&&!isDestroyed())scroll.scrollTo(0,notificationHeading.getTop()-dp(12));
+            });
+        }
     }
     @Override protected void onDestroy(){
         RearLink.detach(this);

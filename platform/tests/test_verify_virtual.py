@@ -33,7 +33,11 @@ class GuestTests(unittest.TestCase):
             "getprop sys.boot_completed": "1",
             "cmd package path": "package:/product/app/KoggHome/KoggHome.apk",
             "cmd package query-activities --components --user 0 -a com.android.settings.action.EXTRA_SETTINGS":
+                v.APP + "/.MainActivity\n" + v.APP + "/.MiniAlertSettings",
+            "cmd package resolve-activity --components --user 0 -a android.service.notification.action.SETTINGS_HOME":
                 v.APP + "/.MainActivity",
+            f"cmd package resolve-activity --components --user 0 -a {v.APP}.NOTIFICATION_SETTINGS":
+                v.APP + "/.MiniAlertSettings",
             "cmd package query-activities": STOCK_HOME + "\n" + v.HOME,
             "cmd overlay lookup --user 0 android android:string/config_bodyFontFamily": "kogg-nunito-expanded",
             "cmd overlay lookup --user 0 android android:string/config_headlineFontFamily": "kogg-nunito-expanded",
@@ -113,6 +117,14 @@ class GuestTests(unittest.TestCase):
         for key in self.answers:
             if "EXTRA_SETTINGS" in key or "FontFamily" in key or "com.android.systemui" in key:
                 with self.subTest(query=key), patch.dict(self.answers, {key: "null"}):
+                    self.assertEqual(self.invoke("--select-home"), 1)
+                    self.assertFalse(self.writes)
+
+    def test_missing_alert_settings_links_block_home_change(self):
+        for key in self.answers:
+            if key.endswith(("EXTRA_SETTINGS", "NOTIFICATION_SETTINGS", "SETTINGS_HOME")):
+                missing = v.APP + "/.MainActivity" if key.endswith("EXTRA_SETTINGS") else "No activity found"
+                with self.subTest(query=key), patch.dict(self.answers, {key: missing}):
                     self.assertEqual(self.invoke("--select-home"), 1)
                     self.assertFalse(self.writes)
 

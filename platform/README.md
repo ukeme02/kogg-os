@@ -9,8 +9,8 @@ This is a source target for a virtual Android phone. The project has passed comp
 | Component | Product change | What still needs a running guest |
 | --- | --- | --- |
 | Home | Compile the app in this repository as an ordinary product app using Soong. Keep Launcher3 Quickstep for Recents and fallback. | Select KOGG and test Home, Back, recent apps and gestures. |
-| Settings | The [product manifest](settings/README.md) registers Mini screen in Display settings after device setup. | Confirm the entry, back navigation and visibility for the primary user. |
-| Quick Settings | Add KOGG controls and Mini screen after Internet and Bluetooth in both AOSP default layouts. Derive the remaining tiles from the checkout. | Confirm both actions on a fresh user, including after a restart. Existing user layouts are preserved. |
+| Settings | The [product manifest](settings/README.md) adds Mini screen under Display and Mini screen alerts under Notifications → Privacy. | Confirm that the alert link scrolls to notification controls. Check Back and primary profile visibility for both shortcuts. |
+| Quick Settings | Add KOGG controls and Mini screen after Internet and Bluetooth in both AOSP default layouts. Offer KOGG inbox through Edit. | Confirm the three actions on a fresh user, including after a restart. Existing user layouts are preserved. |
 | Notifications | Adjust compact panel margins, card corners and quick tile spacing with SystemUI resources. Keep Android's notification service, lock-screen redaction and permission model. | Check clipped text, expanded alerts, reply, grouping and lock behavior. |
 | Type | Register the bundled [Nunito Sans](../app/assets/OFL.txt) variable font at width 125 for framework body and headline resources. Keep script fallback. | Check text shaping and common languages at normal and large font scales. Apps can use their own typefaces. |
 | Updates | Include an optional development A/B OTA target and a local package checker. | Test installation, reboot, rollback and data retention on disposable guests. |

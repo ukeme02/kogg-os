@@ -1,6 +1,6 @@
 # KOGG-OS
 
-**Version 1.3.1 · Build 8** · [Download the signed APK](https://github.com/ukeme02/kogg-os/releases/download/v1.3.1/KOGG-OS.apk) · [Try the web demo](https://kogg-os.pages.dev/#mini-screen) · [Changelog](CHANGELOG.md)
+**Version 1.3.2 · Build 9** · [Download the signed APK](https://github.com/ukeme02/kogg-os/releases/download/v1.3.2/KOGG-OS.apk) · [Try the web demo](https://kogg-os.pages.dev/#mini-screen) · [Changelog](CHANGELOG.md)
 
 KOGG-OS is an Android launcher and mini screen companion for the **HONOR Play20C**. Use the back display to frame a selfie with the rear camera, check a message, change the music or start a timer. Your Android firmware, lock screen and system settings stay in place.
 
@@ -25,7 +25,7 @@ Home requires Android 8.0 or later. The rear panel needs a public 240 × 296 And
 | Right half of Home | Swipe down for quick controls. Adjust media volume or Home brightness. **Reset** restores system brightness. |
 | Wallpaper | Hold an empty area for Control centre, fonts, wallpaper and icon sizes. Tap the large clock for Clock Studio. |
 | Rear display | Swipe sideways between Clock, Alerts, Music, Tools and Camera. Swipe vertically in Tools for the timer, stopwatch and calendar. |
-| Android Quick Settings | Choose **Mini screen → Quick access → Add KOGG controls tile** and confirm to open controls from other apps. The separate **Mini screen** tile starts and stops the rear panel. |
+| Android Quick Settings | Open **Mini screen → Quick access**. Add **KOGG inbox** to open notifications from another app or **KOGG controls** for the control panel. The **Mini screen** tile toggles the rear panel. You can move or remove all three in Android’s tile editor. |
 
 ## Rear camera and photo review
 

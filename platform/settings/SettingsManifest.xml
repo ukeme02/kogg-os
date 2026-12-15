@@ -24,5 +24,32 @@
             <meta-data android:name="com.android.settings.intent.action"
                 android:value="com.android.settings.action.EXTRA_SETTINGS" />
         </activity>
+        <!-- SettingsLib keys dashboard tiles by component. The alias supplies an independent
+             entry on the Notifications page and reuses the Mini screen activity. -->
+        <activity-alias android:name=".MiniAlertSettings"
+            android:targetActivity=".MainActivity" android:exported="true"
+            android:label="Mini screen alerts">
+            <intent-filter>
+                <action android:name="com.android.settings.action.EXTRA_SETTINGS" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="dev.rearclock.play20c.NOTIFICATION_SETTINGS" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <meta-data android:name="com.android.settings.category"
+                android:value="com.android.settings.category.ia.notifications" />
+            <meta-data android:name="com.android.settings.group_key"
+                android:value="configure_notifications_lock" />
+            <meta-data android:name="com.android.settings.keyhint"
+                android:value="kogg_mini_alerts" />
+            <meta-data android:name="com.android.settings.title"
+                android:value="Mini screen alerts" />
+            <meta-data android:name="com.android.settings.summary"
+                android:value="Message previews, voice replies and pop-ups" />
+            <meta-data android:name="com.android.settings.profile"
+                android:value="primary_profile_only" />
+            <meta-data android:name="com.android.settings.intent.action"
+                android:value="dev.rearclock.play20c.NOTIFICATION_SETTINGS" />
+        </activity-alias>
     </application>
 </manifest>
