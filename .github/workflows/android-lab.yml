@@ -1,0 +1,36 @@
+name: KOGG Android 16 lab
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-16-lab
+  cancel-in-progress: false
+
+jobs:
+  virtual-phone:
+    if: github.event.repository.private == false && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+        with:
+          persist-credentials: false
+      - name: Check the platform source
+        run: python3 -B -m unittest discover -s platform/tests
+      - name: Start an isolated AOSP virtual device and test KOGG
+        env:
+          KOGG_HOST: ${{ runner.environment }}
+        run: bash platform/avd/run.sh
+      - name: Keep only the virtual phone's test results
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
+        with:
+          name: kogg-android-16
+          path: |
+            lab-results/*.png
+            lab-results/report.txt
+          retention-days: 3
+          if-no-files-found: warn

@@ -1,0 +1,113 @@
+#!/usr/bin/env bash
+# Only run in the disposable Linux VM of the public Android lab workflow.
+set -euo pipefail
+[[ "${GITHUB_ACTIONS:-}" == true && "${KOGG_HOST:-}" == github-hosted && "${RUNNER_OS:-}" == Linux ]] || {
+  echo "Use the public GitHub Actions Android lab on a fresh hosted runner." >&2
+  exit 2
+}
+export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+export ANDROID_AVD_HOME="$RUNNER_TEMP/kogg-avds"
+mkdir -p "$ANDROID_AVD_HOME" lab-results
+report() { echo "$*" | tee -a lab-results/report.txt; }
+apk="$RUNNER_TEMP/KOGG-OS.apk"
+name=KoggLab36
+package=dev.rearclock.play20c
+target='system-images;android-36;default;x86_64'
+serial=emulator-5554
+guest() { adb -s "$serial" "$@"; }
+shell() { guest shell "$@"; }
+image() { guest exec-out screencap -p > "lab-results/$1.png"; }
+[[ -c /dev/kvm ]] || { echo "No KVM on this runner"; exit 1; }
+if [[ ! -w /dev/kvm ]]; then
+  sudo chgrp "$(id -gn)" /dev/kvm
+  sudo chmod g+rw /dev/kvm
+fi
+curl --fail --silent --show-error --location --retry 3 \
+  https://github.com/ukeme02/kogg-os/releases/download/v1.3.2/KOGG-OS.apk -o "$apk"
+echo "7c3560ff9a4a1d0034b2370167d857ae17d2b4433181dcb9be4bee9c2a7a4a70  $apk" | sha256sum --check
+report "KOGG 1.3.2 release SHA-256 matched"
+sdkmanager --install "emulator" "platform-tools" "$target" > "$RUNNER_TEMP/sdk.log" 2>&1 || {
+  tail -c 1400 "$RUNNER_TEMP/sdk.log"; exit 1;
+}
+sysdir="$ANDROID_HOME/system-images/android-36/default/x86_64"
+ls -lh "$sysdir"
+file "$sysdir"/*.img
+df -h "$RUNNER_TEMP"
+printf 'no\n' | avdmanager create avd --name "$name" --package "$target" --device pixel_5
+sed -i -E '/^(hw\.lcd\.(width|height|density)|hw\.ramSize|showDeviceFrame) *=/d' "$ANDROID_AVD_HOME/$name.avd/config.ini"
+cat >> "$ANDROID_AVD_HOME/$name.avd/config.ini" <<'EOF'
+hw.lcd.width=720
+hw.lcd.height=1576
+hw.lcd.density=272
+hw.ramSize=3072
+showDeviceFrame=no
+EOF
+adb start-server
+emulator -avd "$name" -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot \
+  -no-metrics -gpu swiftshader -accel on -cores 2 -memory 3072 -camera-back none -camera-front none \
+  > "$RUNNER_TEMP/emulator.log" 2>&1 &
+pid=$!
+cleanup() {
+  status=$?
+  if (( status != 0 )); then tail -n 35 "$RUNNER_TEMP/emulator.log"; fi
+  kill "$pid" 2>/dev/null || true
+}
+trap cleanup EXIT
+for i in {1..130}; do
+  kill -0 "$pid" || exit 1
+  if [[ "$(shell getprop sys.boot_completed 2>/dev/null || true)" == 1 ]]; then break; fi
+  sleep 2
+done
+[[ "$(guest emu avd name | head -1 | tr -d '\r')" == "$name" ]]
+[[ "$(shell getprop ro.kernel.qemu)" == 1 || "$(shell getprop ro.boot.qemu)" == 1 ]]
+[[ "$(shell getprop sys.boot_completed)" == 1 && "$(shell getprop ro.build.version.sdk)" == 36 ]]
+[[ "$(shell getprop ro.product.cpu.abi)" == x86_64 ]]
+report "Android $(shell getprop ro.build.version.release) API 36 booted on $name, x86_64"
+shell input keyevent KEYCODE_WAKEUP
+shell wm dismiss-keyguard
+shell wm size 720x1576
+shell wm density 272
+sleep 2
+guest install "$apk"
+shell cmd package set-home-activity --user 0 "$package/.HomeActivity"
+home() { shell am start -W -a android.intent.action.MAIN -c android.intent.category.HOME; sleep 2; }
+home
+shell cmd role get-role-holders android.app.role.HOME | grep -Fx "$package"
+shell dumpsys activity activities | grep 'topResumedActivity' | grep -F "$package/.HomeActivity"
+report "KOGG Home is the foreground default launcher"
+image home
+shell am start -W -a android.service.notification.action.SETTINGS_HOME -p "$package"
+sleep 2
+shell dumpsys activity activities | grep 'topResumedActivity' | grep -F "$package/.MainActivity"
+report "KOGG notification preferences opened"
+image preferences
+home
+for tile in PanelTile InboxTile RearTile; do
+  shell cmd statusbar add-tile "$package/.$tile"
+  sleep 1
+done
+shell cmd statusbar expand-settings
+sleep 2
+image quick-settings
+shell cmd statusbar collapse
+sleep 1
+shell cmd statusbar click-tile "$package/.PanelTile"
+sleep 2
+shell dumpsys activity "$package/.HomeActivity" | grep -F -c "$package.QuickPanel"
+report "System Quick Settings opened the KOGG controls"
+image controls
+shell cmd statusbar click-tile "$package/.InboxTile"
+sleep 2
+shell dumpsys activity "$package/.HomeActivity" | grep -F -c "$package.InboxView"
+report "Inbox opened without an account or message access"
+home
+shell settings put global overlay_display_devices '296x240/213,secure,own_content_only'
+sleep 4
+shell cmd display get-displays | grep -E 'Display id [0-9]+:' | cut -c1-280
+image dual-display
+shell cmd display get-displays | grep 'FLAG_PRESENTATION' | grep -E 'width=296, height=240|real 296 x 240' | cut -c1-160
+report "Secondary 296x240 Android presentation display detected"
+shell dumpsys window windows | grep -iE 'presentation|rearclock' | cut -c1-160 | head -40 || true
+shell dumpsys window windows | grep -iE 'TYPE_PRESENTATION|ty=PRESENTATION|ty=2037'
+report "Android reported a presentation window"
+cat lab-results/report.txt >> "$GITHUB_STEP_SUMMARY"
