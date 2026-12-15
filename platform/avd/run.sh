@@ -135,27 +135,63 @@ check_rear() {
 shell cmd display get-displays | grep -E 'Display id [0-9]+:' | cut -c1-280
 shell cmd display get-displays | grep 'FLAG_PRESENTATION' | grep -E 'width=296, height=240|real 296 x 240' | cut -c1-160 || return 1
 report "Secondary 296x240 Android presentation display detected"
-shell dumpsys window windows | grep -iE 'presentation|rearclock' | cut -c1-160 | head -40 || true
-shell dumpsys window windows | grep -iE 'TYPE_PRESENTATION|ty=PRESENTATION|ty=2037' || return 1
-report "Android reported a presentation window"
+shell dumpsys window windows | awk -v app="$package" '
+  /Window #[0-9]+ Window\{/ { own = index($0, app "}") > 0 }
+  own && /ty=PRESENTATION/ { print $0; found=1 }
+  END { exit !found }
+' || return 1
+report "Android reported a KOGG presentation window"
 }
 image dual-display
 if ! check_rear; then report "FAIL initial presentation"; failures=1; fi
 # Power off and boot the same userdata with snapshots disabled. Do not set
 # Home or configure either display a second time.
-guest emu kill
+inspect_state() {
+  shell pm list packages "$package"
+  shell cmd role get-role-holders --user 0 android.app.role.HOME
+  shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME
+  shell settings get global overlay_display_devices
+  shell settings get secure sysui_qs_tiles
+  shell dumpsys activity activities | grep 'topResumedActivity' || true
+}
+inspect_state
+shell sync
+shell reboot -p || true
+for i in {1..30}; do
+  if ! kill -0 "$pid" 2>/dev/null; then break; fi
+  sleep 1
+done
+if kill -0 "$pid" 2>/dev/null; then guest emu kill; fi
 wait "$pid" || true
 trap - EXIT
 sleep 2
 boot_guest
-sleep 6
-shell cmd role get-role-holders android.app.role.HOME | grep -Fx "$package"
-shell dumpsys activity activities | grep 'topResumedActivity' | grep -F "$package/.HomeActivity"
-report "Cold boot returned directly to KOGG Home"
+sleep 5
+for attempt in {1..20}; do
+  if shell cmd role get-role-holders --user 0 android.app.role.HOME | grep -Fx "$package" &&
+      shell dumpsys activity activities | grep 'topResumedActivity' | grep -F "$package/.HomeActivity"; then
+    break
+  fi
+  sleep 1
+done
+inspect_state
 image restart
+if shell cmd role get-role-holders --user 0 android.app.role.HOME | grep -Fx "$package" &&
+    shell dumpsys activity activities | grep 'topResumedActivity' | grep -F "$package/.HomeActivity"; then
+  report "Cold boot returned directly to KOGG Home"
+else
+  report "FAIL KOGG Home after cold boot"
+  failures=1
+fi
 tiles=$(shell settings get secure sysui_qs_tiles)
-for tile in PanelTile InboxTile RearTile; do [[ "$tiles" == *"$package/.$tile"* ]]; done
-report "All three KOGG tiles persisted after cold boot"
+for tile in PanelTile InboxTile RearTile; do
+  if [[ "$tiles" == *"$package/.$tile"* || "$tiles" == *"$package/$package.$tile"* ]]; then
+    report "$tile persisted after cold boot"
+  else
+    report "FAIL $tile after cold boot"
+    failures=1
+  fi
+done
 if ! check_rear; then report "FAIL presentation after cold boot"; failures=1; fi
 cat lab-results/report.txt >> "$GITHUB_STEP_SUMMARY"
 exit "$failures"
