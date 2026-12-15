@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Use the extra width for text on compact displays. Retain touch targets. -->
+    <dimen name="notification_side_paddings">12dp</dimen>
+    <dimen name="notification_corner_radius">22dp</dimen>
+    <dimen name="notification_corner_radius_small">8dp</dimen>
+    <dimen name="qs_corner_radius">22dp</dimen>
+    <dimen name="qs_tile_margin_horizontal">6dp</dimen>
+    <dimen name="qs_footer_action_corner_radius">18dp</dimen>
+</resources>

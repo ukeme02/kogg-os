@@ -4,6 +4,10 @@
 
 KOGG-OS is an Android launcher and mini screen companion for the **HONOR Play20C**. Use the back display to frame a selfie with the rear camera, check a message, change the music or start a timer. Your Android firmware, lock screen and system settings stay in place.
 
+## Android platform development
+
+The [KOGG-OS virtual phone](platform/README.md) is an experimental Android 16 system target for Cuttlefish. It integrates KOGG Home, a Mini screen entry in Display settings, Quick Settings defaults, notification styling and Nunito Sans Expanded framework resources. A complete build and boot test are pending. The signed APK remains the installable release for the Play20C.
+
 ## Get started
 
 Open the signed APK in Android Files and review the installation prompt. Launch **KOGG-OS** and tap **Mini screen** to set a start page, adjust rotation or try **Test message pop-up**. The front preview uses sample data.

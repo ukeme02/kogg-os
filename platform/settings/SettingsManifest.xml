@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Merge into the product app only. The main manifest owns the activity and its launcher entry. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="dev.rearclock.play20c">
+    <!-- Match the app SDK levels to avoid implicit legacy permissions during merging. -->
+    <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35" />
+    <application>
+        <activity android:name=".MainActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="com.android.settings.action.EXTRA_SETTINGS" />
+            </intent-filter>
+            <meta-data android:name="com.android.settings.category"
+                android:value="com.android.settings.category.ia.display" />
+            <meta-data android:name="com.android.settings.group_key"
+                android:value="category_other" />
+            <meta-data android:name="com.android.settings.keyhint"
+                android:value="kogg_mini_screen" />
+            <meta-data android:name="com.android.settings.title"
+                android:value="Mini screen" />
+            <meta-data android:name="com.android.settings.summary"
+                android:value="KOGG-OS clock, alerts, music, tools and rear camera" />
+            <meta-data android:name="com.android.settings.profile"
+                android:value="primary_profile_only" />
+            <meta-data android:name="com.android.settings.intent.action"
+                android:value="com.android.settings.action.EXTRA_SETTINGS" />
+        </activity>
+    </application>
+</manifest>

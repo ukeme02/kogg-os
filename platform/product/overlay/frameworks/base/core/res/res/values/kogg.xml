@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="config_bodyFontFamily" translatable="false">kogg-nunito-expanded</string>
+    <string name="config_bodyFontFamilyMedium" translatable="false">kogg-nunito-expanded-medium</string>
+    <string name="config_headlineFontFamily" translatable="false">kogg-nunito-expanded</string>
+    <string name="config_headlineFontFamilyMedium" translatable="false">kogg-nunito-expanded-medium</string>
+</resources>

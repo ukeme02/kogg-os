@@ -1,0 +1,17 @@
+// Development image only. No platform key, privileged grants or hidden APIs.
+android_app {
+    name: "KoggHome",
+    manifest: "AndroidManifest.xml",
+    additional_manifests: ["SettingsManifest.xml"],
+    srcs: ["src/**/*.java"],
+    resource_dirs: ["res"],
+    asset_dirs: ["assets"],
+    sdk_version: "35",
+    min_sdk_version: "26",
+    target_sdk_version: "35",
+    java_version: "1.8",
+    product_specific: true,
+    optimize: {
+        enabled: false,
+    },
+}

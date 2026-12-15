@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<fonts-modification>
+    <!-- Preserve Android's fallback families and scripts. -->
+    <family customizationType="new-named-family" name="kogg-nunito-expanded">
+        <font weight="400" style="normal">NunitoSans-12ptExtraLight.ttf
+            <axis tag="wdth" stylevalue="125"/>
+            <axis tag="wght" stylevalue="400"/>
+            <axis tag="opsz" stylevalue="12"/>
+        </font>
+        <font weight="500" style="normal">NunitoSans-12ptExtraLight.ttf
+            <axis tag="wdth" stylevalue="125"/>
+            <axis tag="wght" stylevalue="500"/>
+            <axis tag="opsz" stylevalue="12"/>
+        </font>
+        <font weight="700" style="normal">NunitoSans-12ptExtraLight.ttf
+            <axis tag="wdth" stylevalue="125"/>
+            <axis tag="wght" stylevalue="700"/>
+            <axis tag="opsz" stylevalue="12"/>
+        </font>
+    </family>
+    <alias name="kogg-nunito-expanded-medium" to="kogg-nunito-expanded" weight="500"/>
+</fonts-modification>
