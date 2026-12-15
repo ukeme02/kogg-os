@@ -9,6 +9,7 @@ export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDR
 export ANDROID_AVD_HOME="$RUNNER_TEMP/kogg-avds"
 mkdir -p "$ANDROID_AVD_HOME" lab-results
 report() { echo "$*" | tee -a lab-results/report.txt; }
+trap 'echo "Android lab check failed at line $LINENO" >&2' ERR
 apk="$RUNNER_TEMP/KOGG-OS.apk"
 name=KoggLab36
 package=dev.rearclock.play20c
@@ -43,13 +44,17 @@ hw.ramSize=3072
 showDeviceFrame=no
 EOF
 adb start-server
+boot_guest() {
 emulator -avd "$name" -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot \
   -no-metrics -gpu swiftshader -accel on -cores 2 -memory 3072 -camera-back none -camera-front none \
   > "$RUNNER_TEMP/emulator.log" 2>&1 &
 pid=$!
 cleanup() {
   status=$?
-  if (( status != 0 )); then tail -n 35 "$RUNNER_TEMP/emulator.log"; fi
+  if (( status != 0 )); then
+    grep -E 'ERROR|FATAL|Boot completed' "$RUNNER_TEMP/emulator.log" | tail -n 10 || true
+    guest logcat -d -b crash -t 15 2>/dev/null | cut -c1-170 || true
+  fi
   kill "$pid" 2>/dev/null || true
 }
 trap cleanup EXIT
@@ -65,6 +70,8 @@ done
 report "Android $(shell getprop ro.build.version.release) API 36 booted on $name, x86_64"
 shell input keyevent KEYCODE_WAKEUP
 shell wm dismiss-keyguard
+}
+boot_guest
 shell wm size 720x1576
 shell wm density 272
 sleep 2
@@ -91,23 +98,64 @@ sleep 2
 image quick-settings
 shell cmd statusbar collapse
 sleep 1
-shell cmd statusbar click-tile "$package/.PanelTile"
-sleep 2
-shell dumpsys activity "$package/.HomeActivity" | grep -F -c "$package.QuickPanel"
+test_tile() {
+  shell am start -W -a android.settings.SETTINGS
+  shell cmd statusbar expand-settings
+  sleep 2
+  shell cmd statusbar click-tile "$package/.$1"
+  for attempt in {1..12}; do
+    sleep 1
+    if shell dumpsys activity "$package/.HomeActivity" | grep -F "$package.$2" | cut -c1-180; then
+      shell dumpsys activity activities | grep 'topResumedActivity' | grep -F "$package/.HomeActivity"
+      return
+    fi
+  done
+  shell dumpsys activity activities | grep 'topResumedActivity' || true
+  shell logcat -d -t 500 | grep -E 'INBOX|PANEL|[Tt]ileService|[Tt]ileManager|[Tt]ileLifecycle' | cut -c1-230 | tail -15 || true
+  return 1
+}
+failures=0
+if test_tile PanelTile QuickPanel; then
 report "System Quick Settings opened the KOGG controls"
 image controls
-shell cmd statusbar click-tile "$package/.InboxTile"
-sleep 2
-shell dumpsys activity "$package/.HomeActivity" | grep -F -c "$package.InboxView"
+else
+  report "FAIL controls tile"
+  failures=1
+fi
+if test_tile InboxTile InboxView; then
 report "Inbox opened without an account or message access"
+else
+  report "FAIL inbox tile"
+  failures=1
+fi
 home
 shell settings put global overlay_display_devices '296x240/213,secure,own_content_only'
 sleep 4
+check_rear() {
 shell cmd display get-displays | grep -E 'Display id [0-9]+:' | cut -c1-280
-image dual-display
-shell cmd display get-displays | grep 'FLAG_PRESENTATION' | grep -E 'width=296, height=240|real 296 x 240' | cut -c1-160
+shell cmd display get-displays | grep 'FLAG_PRESENTATION' | grep -E 'width=296, height=240|real 296 x 240' | cut -c1-160 || return 1
 report "Secondary 296x240 Android presentation display detected"
 shell dumpsys window windows | grep -iE 'presentation|rearclock' | cut -c1-160 | head -40 || true
-shell dumpsys window windows | grep -iE 'TYPE_PRESENTATION|ty=PRESENTATION|ty=2037'
+shell dumpsys window windows | grep -iE 'TYPE_PRESENTATION|ty=PRESENTATION|ty=2037' || return 1
 report "Android reported a presentation window"
+}
+image dual-display
+if ! check_rear; then report "FAIL initial presentation"; failures=1; fi
+# Power off and boot the same userdata with snapshots disabled. Do not set
+# Home or configure either display a second time.
+guest emu kill
+wait "$pid" || true
+trap - EXIT
+sleep 2
+boot_guest
+sleep 6
+shell cmd role get-role-holders android.app.role.HOME | grep -Fx "$package"
+shell dumpsys activity activities | grep 'topResumedActivity' | grep -F "$package/.HomeActivity"
+report "Cold boot returned directly to KOGG Home"
+image restart
+tiles=$(shell settings get secure sysui_qs_tiles)
+for tile in PanelTile InboxTile RearTile; do [[ "$tiles" == *"$package/.$tile"* ]]; done
+report "All three KOGG tiles persisted after cold boot"
+if ! check_rear; then report "FAIL presentation after cold boot"; failures=1; fi
 cat lab-results/report.txt >> "$GITHUB_STEP_SUMMARY"
+exit "$failures"
