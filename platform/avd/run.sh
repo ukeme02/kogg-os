@@ -11,9 +11,14 @@ mkdir -p "$ANDROID_AVD_HOME" lab-results
 report() { echo "$*" | tee -a lab-results/report.txt; }
 trap 'echo "Android lab check failed at line $LINENO" >&2' ERR
 apk="$RUNNER_TEMP/KOGG-OS.apk"
-name=KoggLab36
+case "$KOGG_ANDROID" in
+  16) api=36; platform=android-36 ;;
+  17) api=37; platform=android-37.0 ;;
+  *) echo "Unsupported Android release"; exit 2 ;;
+esac
+name="KoggLab$api"
 package=dev.rearclock.play20c
-target='system-images;android-36;default;x86_64'
+target="system-images;$platform;default;x86_64"
 serial=emulator-5554
 guest() { adb -s "$serial" "$@"; }
 shell() { guest shell "$@"; }
@@ -30,10 +35,6 @@ report "KOGG 1.3.2 release SHA-256 matched"
 sdkmanager --install "emulator" "platform-tools" "$target" > "$RUNNER_TEMP/sdk.log" 2>&1 || {
   tail -c 1400 "$RUNNER_TEMP/sdk.log"; exit 1;
 }
-sysdir="$ANDROID_HOME/system-images/android-36/default/x86_64"
-ls -lh "$sysdir"
-file "$sysdir"/*.img
-df -h "$RUNNER_TEMP"
 printf 'no\n' | avdmanager create avd --name "$name" --package "$target" --device pixel_5
 sed -i -E '/^(hw\.lcd\.(width|height|density)|hw\.ramSize|showDeviceFrame) *=/d' "$ANDROID_AVD_HOME/$name.avd/config.ini"
 cat >> "$ANDROID_AVD_HOME/$name.avd/config.ini" <<'EOF'
@@ -65,9 +66,9 @@ for i in {1..130}; do
 done
 [[ "$(guest emu avd name | head -1 | tr -d '\r')" == "$name" ]]
 [[ "$(shell getprop ro.kernel.qemu)" == 1 || "$(shell getprop ro.boot.qemu)" == 1 ]]
-[[ "$(shell getprop sys.boot_completed)" == 1 && "$(shell getprop ro.build.version.sdk)" == 36 ]]
+[[ "$(shell getprop sys.boot_completed)" == 1 && "$(shell getprop ro.build.version.sdk)" == "$api" ]]
 [[ "$(shell getprop ro.product.cpu.abi)" == x86_64 ]]
-report "Android $(shell getprop ro.build.version.release) API 36 booted on $name, x86_64"
+report "Android $(shell getprop ro.build.version.release) API $api booted on $name, x86_64"
 shell input keyevent KEYCODE_WAKEUP
 shell wm dismiss-keyguard
 }

@@ -1,12 +1,21 @@
-name: KOGG Android 16 lab
+name: KOGG Android lab
 on:
   workflow_dispatch:
+    inputs:
+      android:
+        description: Android release for the disposable emulator
+        required: true
+        type: choice
+        default: '16'
+        options:
+          - '16'
+          - '17'
 
 permissions:
   contents: read
 
 concurrency:
-  group: android-16-lab
+  group: android-lab
   cancel-in-progress: false
 
 jobs:
@@ -23,12 +32,13 @@ jobs:
       - name: Start an isolated AOSP virtual device and test KOGG
         env:
           KOGG_HOST: ${{ runner.environment }}
+          KOGG_ANDROID: ${{ inputs.android }}
         run: bash platform/avd/run.sh
       - name: Keep only the virtual phone's test results
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f  # v6
         with:
-          name: kogg-android-16
+          name: kogg-android-${{ inputs.android }}
           path: |
             lab-results/*.png
             lab-results/report.txt
