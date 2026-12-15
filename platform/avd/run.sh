@@ -28,10 +28,19 @@ if [[ ! -w /dev/kvm ]]; then
   sudo chgrp "$(id -gn)" /dev/kvm
   sudo chmod g+rw /dev/kvm
 fi
-curl --fail --silent --show-error --location --retry 3 \
-  https://github.com/ukeme02/kogg-os/releases/download/v1.3.2/KOGG-OS.apk -o "$apk"
-echo "7c3560ff9a4a1d0034b2370167d857ae17d2b4433181dcb9be4bee9c2a7a4a70  $apk" | sha256sum --check
-report "KOGG 1.3.2 release SHA-256 matched"
+case "$KOGG_VARIANT" in
+  release)
+    curl --fail --silent --show-error --location --retry 3 \
+      https://github.com/ukeme02/kogg-os/releases/download/v1.3.2/KOGG-OS.apk -o "$apk"
+    echo "7c3560ff9a4a1d0034b2370167d857ae17d2b4433181dcb9be4bee9c2a7a4a70  $apk" | sha256sum --check
+    report "KOGG 1.3.2 release SHA-256 matched"
+    ;;
+  product-app)
+    bash platform/avd/build-product-app.sh "$apk"
+    report "Compiled the product app with Settings manifest from $GITHUB_SHA"
+    ;;
+  *) exit 2 ;;
+esac
 if [[ "$api" == 37 ]]; then
   # The runner's old avdmanager can silently treat android-37.0 as android-0.
   sdkmanager --install 'cmdline-tools;22.0' > "$RUNNER_TEMP/tools.log" 2>&1 || {
@@ -111,6 +120,30 @@ shell dumpsys activity activities | grep 'topResumedActivity' | grep -F "$packag
 report "KOGG notification preferences opened"
 image preferences
 home
+product_settings() {
+  local components
+  components=$(shell cmd package query-activities --brief --components -a com.android.settings.action.EXTRA_SETTINGS -p "$package")
+  echo "$components"
+  grep -Fx "$package/.MainActivity" <<< "$components"
+  grep -Fx "$package/.MiniAlertSettings" <<< "$components"
+  report "The two product Settings components resolve in Android"
+  shell am start -W -a "$package.NOTIFICATION_SETTINGS" -n "$package/.MiniAlertSettings"
+  sleep 2
+  shell dumpsys activity activities | grep 'topResumedActivity' | grep -E 'dev\.rearclock\.play20c/\.(MiniAlertSettings|MainActivity)'
+  local ui="$RUNNER_TEMP/alerts.xml"
+  shell uiautomator dump --compressed /data/local/tmp/kogg-alerts.xml
+  guest pull /data/local/tmp/kogg-alerts.xml "$ui"
+  python3 - "$ui" <<'PY'
+import sys
+import xml.etree.ElementTree as ET
+nodes = ET.parse(sys.argv[1]).iter("node")
+visible = {n.get("text") for n in nodes if n.get("package") == "dev.rearclock.play20c"}
+if not {"Notifications", "Notification access"} <= visible:
+    raise SystemExit("Notification controls are not in the visible hierarchy")
+PY
+  image product-alerts
+  report "The mini-screen alerts alias opened notification controls after cold boot"
+}
 for tile in PanelTile InboxTile RearTile; do
   shell cmd statusbar add-tile "$package/.$tile"
   sleep 1
@@ -216,6 +249,7 @@ for tile in PanelTile InboxTile RearTile; do
   fi
 done
 if ! check_rear; then report "FAIL presentation after cold boot"; failures=1; fi
+if [[ "$KOGG_VARIANT" == product-app ]]; then product_settings; fi
 check_server
 cat lab-results/report.txt >> "$GITHUB_STEP_SUMMARY"
 exit "$failures"
