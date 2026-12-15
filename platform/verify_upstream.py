@@ -25,8 +25,7 @@ INPUTS = {
 }
 
 
-def get_source(item):
-    path, digest = item
+def get_source(path):
     if path.startswith(".repo/"):
         repo, key = "platform/manifest", "default.xml"
     elif path.startswith("device/"):
@@ -37,19 +36,27 @@ def get_source(item):
         key = path.removeprefix("frameworks/base/")
     url = f"https://android.googlesource.com/{repo}/+/refs/tags/{stage.TAG}/{key}?format=TEXT"
     with urlopen(url, timeout=45) as request:
-        data = base64.b64decode(request.read(2_000_000), validate=True)
-    if hashlib.sha256(data).hexdigest() != digest:
-        raise ValueError(f"Unexpected upstream input: {path}")
-    return path, data
+        return base64.b64decode(request.read(2_000_000), validate=True)
 
 
-def main():
-    with TemporaryDirectory() as tmp, ThreadPoolExecutor(max_workers=4) as pool:
-        root = Path(tmp)
-        for path, data in pool.map(get_source, INPUTS.items()):
+def copy_inputs(root, source_root=None):
+    """Prepare the same five pinned files from Gitiles or a read-only local tree."""
+    def load(path):
+        return (source_root / path).read_bytes() if source_root else get_source(path)
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        for path, data in zip(INPUTS, pool.map(load, INPUTS)):
+            if hashlib.sha256(data).hexdigest() != INPUTS[path]:
+                raise ValueError(f"Unexpected upstream input: {path}")
             target = root / path
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(data)
+
+
+def main():
+    with TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        copy_inputs(root)
         total, created = stage.stage(root, apply=True)
         if created != total or stage.stage(root, apply=True) != (total, 0):
             raise RuntimeError("Repeated staging changed the tree")

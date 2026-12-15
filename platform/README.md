@@ -75,6 +75,16 @@ python3 -B platform/verify_upstream.py
 
 The tests use synthetic source trees, fake ADB replies and in-memory OTA examples. Set `KOGG_MERGED_MANIFEST` to a merged app manifest in text XML format to also verify Android's manifest merger output. The second command downloads five pinned source files from Google, verifies their hashes and tests staging in a temporary directory. Neither command needs cloud compute. The Cuttlefish guest verifier requires an explicit ADB serial and rejects nonmatching targets before making a change. The separate emulator lab only targets its own named virtual phone on a disposable runner.
 
+## Verify the Android resource replacements
+
+Use Android SDK Build Tools 35.0.1 to check that AAPT2 can link KOGG’s framework font names, SystemUI dimensions and Quick Settings lists against Android 16. From the repository root, run
+
+```sh
+python3 -B platform/verify_resource_link.py --aapt2 "$ANDROID_HOME/build-tools/35.0.1/aapt2"
+```
+
+This fetches and verifies the same five pinned files as the upstream check. To work offline, add `--source-root /path/to/checkout` with those files at their original paths. The verifier creates two small test packages in a temporary directory, checks the linked resource values and removes the temporary files. It does not install packages or contact a device. A complete Android build is still required to evaluate actual system rendering.
+
 ## Physical device milestones
 
 A new phone port needs manufacturer-supported boot and recovery paths, a board target with vendor support, working verified boot and an update strategy. Preserve the rear display controller, camera, touch routing and power policy. Validate telephony, data, sensors, charging, suspend, biometrics, encryption and rollback on matching hardware. A generic Android image cannot establish any of these properties. No stock firmware, keys or device-specific dumps are included here.

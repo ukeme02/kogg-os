@@ -13,7 +13,7 @@ Both [Android 16](https://github.com/ukeme02/kogg-os/actions/runs/49629285264) a
 
 ## Choosing a variant
 
-**release** verifies the SHA-256 of the public 1.3.2 APK and tests the exact release. **product-app** compiles the current Java sources, resources and [product manifest](../settings/SettingsManifest.xml) with the Android SDK. The manifest merger adds the Settings entries before the 24 host tests run. A temporary signing key is generated on the runner. The workflow never publishes the key or that APK.
+**release** verifies the SHA-256 of the public 1.3.2 APK and tests the exact release. **product-app** compiles the current Java sources, resources and [product manifest](../settings/SettingsManifest.xml) with the Android SDK. The manifest merger adds the Settings entries before the host tests run. A temporary signing key is generated on the runner. The workflow never publishes the key or that APK.
 
 The product-app runs on [Android 16](https://github.com/ukeme02/kogg-os/actions/runs/49635961813) and [Android 17](https://github.com/ukeme02/kogg-os/actions/runs/49636412082) resolved both Settings components and opened the notification shortcut after cold boot. The lab checks the accessible labels on notification access, pop-ups and voice replies. Because the APK is installed as a user app, these tests cannot prove that [Settings will list the entries](https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-16.0.0_r4/packages/SettingsLib/Tile/src/com/android/settingslib/drawer/TileUtils.java) in the system dashboard. That check needs an image with KOGG included as a system app.
 
