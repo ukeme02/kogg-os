@@ -1,8 +1,17 @@
 # KOGG-OS changelog
 
-## 1.2.1 · Build 6
+## 1.3.1 · Build 8
 
-This source snapshot includes the following features.
+- Rotate the view in 90° steps, flip it horizontally or switch between Fill and Fit. These controls affect the rear viewfinder and photo review only. Saved photos stay unchanged.
+- [Download the signed APK](https://github.com/ukeme02/kogg-os/releases/download/v1.3.1/KOGG-OS.apk) or read the [installation and update instructions](README.md#updates).
+
+## 1.3.0 · Build 7
+
+- Frame and take photos on the rear display. Review recent KOGG shots or select a photo with Android’s picker.
+- Swipe down on the left half of Home for notifications and the right half for quick controls. Hold the wallpaper to personalise Home.
+- Add the **KOGG controls** Quick Settings tile to reach the panel from other apps. The **Mini screen** tile still starts and stops the rear display.
+
+## 1.2.1 · Build 6
 
 - Home with a searchable app drawer, configurable dock, wallpapers and interface fonts.
 - Four mini screen pages with a selectable start page, display rotation and a Quick Settings tile.

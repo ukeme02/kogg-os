@@ -39,7 +39,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 
-/** Reads an on-demand snapshot. No notification history, network, or dismissal. */
+/** On-demand snapshots only. A single notification may be dismissed by an explicit tap. */
 public final class Alerts extends NotificationListenerService {
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static volatile Alerts service;
@@ -170,6 +170,7 @@ public final class Alerts extends NotificationListenerService {
         private final PendingIntent action, originalContent;
         private final ReplyTarget target;
         private final long posted, generation;
+        private final String dismissKey;
         private final byte[] identity, fingerprint;
         private boolean used;
 
@@ -182,6 +183,7 @@ public final class Alerts extends NotificationListenerService {
             this.action = action;
             posted = sbn.getPostTime();
             generation = epoch;
+            dismissKey = details && sbn.isClearable() ? sbn.getKey() : null;
             identity = identity(sbn);
             originalContent = details ? sbn.getNotification().contentIntent : null;
             fingerprint = details ? contentFingerprint(sbn.getNotification(), last) : null;
@@ -192,6 +194,19 @@ public final class Alerts extends NotificationListenerService {
         public long id() { return ByteBuffer.wrap(identity).getLong(); }
         public boolean canOpen() { return action != null && generation == epoch; }
         public boolean canReply() { return target != null && generation == epoch && !used; }
+        long postedAt() { return posted; }
+        boolean canDismiss() { return dismissKey != null && generation == epoch && !used; }
+
+        /** Keep the same visible card and accessibility focus through unrelated ranking changes. */
+        boolean sameCard(Item next) {
+            return next != null && !used && generation == next.generation && posted == next.posted
+                && Arrays.equals(identity, next.identity) && Arrays.equals(fingerprint, next.fingerprint)
+                && publisher.equals(next.publisher) && app.equals(next.app)
+                && title.equals(next.title) && body.equals(next.body)
+                && Objects.equals(dismissKey, next.dismissKey) && Objects.equals(action, next.action)
+                && Objects.equals(originalContent, next.originalContent)
+                && (target == null ? next.target == null : target.matches(next.target));
+        }
 
         private Item current(Context context) {
             if (generation != epoch || fingerprint == null || !detailsAllowed(context)) return null;
@@ -209,6 +224,21 @@ public final class Alerts extends NotificationListenerService {
         public boolean stillCurrent(Context context) {
             try { return !used && current(context) != null; }
             catch (RuntimeException ignored) { return false; }
+        }
+
+        /** The visible row's position or short display ID never authorizes cancellation.
+         * Re-read the eligible notifications and use only the verified, still-clearable key. */
+        synchronized boolean dismiss(Context context) {
+            Alerts owner = service;
+            if (owner == null || !canDismiss() || Looper.myLooper() != Looper.getMainLooper()) return false;
+            try {
+                Item verified = current(context);
+                if (verified == null || !verified.canDismiss() || !dismissKey.equals(verified.dismissKey)
+                        || !enabled(context) || !detailsAllowed(context) || service != owner || !canDismiss()) return false;
+                used = true;
+                owner.cancelNotification(verified.dismissKey);
+                return true;
+            } catch (RuntimeException ignored) { return false; }
         }
 
         /** Explicit Send tap only. Never call this from a speech recognition callback.
@@ -289,12 +319,18 @@ public final class Alerts extends NotificationListenerService {
         MAIN.post(DISPATCH);
     }
 
-    private static boolean detailsAllowed(Context context) {
+    static boolean unlocked(Context context) {
         try {
             KeyguardManager lock = context.getSystemService(KeyguardManager.class);
             PowerManager power = context.getSystemService(PowerManager.class);
             return lock != null && power != null && power.isInteractive()
-                && !lock.isDeviceLocked() && !lock.isKeyguardLocked()
+                && !lock.isDeviceLocked() && !lock.isKeyguardLocked();
+        } catch (RuntimeException ignored) { return false; }
+    }
+
+    static boolean detailsAllowed(Context context) {
+        try {
+            return unlocked(context)
                 && context.getSharedPreferences("appearance", MODE_PRIVATE).getBoolean("details", true);
         } catch (RuntimeException ignored) { return false; }
     }

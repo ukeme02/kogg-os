@@ -71,11 +71,18 @@
   const modes = all('.modes button[data-mode]');
   const dots = all('#dots i');
   const explain = get('#explain');
-  const panels = {clock: face, alerts: get('#message'), music: get('#player'), tools: get('#timer')};
+  const panels = {clock: face, alerts: get('#message'), music: get('#player'), tools: get('#timer'), lens: get('#lens')};
+  panels.lens.addEventListener('click', () => {
+    const review = panels.lens.classList.toggle('review');
+    get('#lens span').textContent = review ? 'Sample photo' : 'Viewfinder';
+    get('#lens i').textContent = review ? 'Back' : '';
+    panels.lens.setAttribute('aria-label', review ? 'Return to the simulated camera' : 'Try the simulated shutter');
+  });
   const hints = {
     clock: explain.textContent,
     alerts: 'Tap the sample message to read it. Tap again to hide the preview.',
     music: 'Play, pause or skip sample tracks. This preview is silent.',
+    lens: 'Tap the shutter to review a sample photo. This demo never accesses your camera or saves a photo.',
     tools: 'Start a five-minute timer. You can switch pages and come back to check the time left.'
   };
   let current = 0;

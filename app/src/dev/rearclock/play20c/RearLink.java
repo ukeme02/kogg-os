@@ -87,7 +87,7 @@ final class RearLink {
         init(process);
         if (active() || wanted || valid(front.get()) || !ownsHome()
                 || !prefs.getBoolean("autoPanel",true)) return;
-        selected = Math.floorMod(prefs.getInt("startPage",0),4);
+        selected = Math.floorMod(prefs.getInt("startPage",0),RearPanel.PAGE_COUNT);
         wanted = true;
         watch();
         if (awake(app)) resumeWhenVisible();
@@ -180,6 +180,13 @@ final class RearLink {
     }
     static boolean active() { return session != null && session.isShowing() && panel != null; }
     static int page() { return panel == null ? selected : panel.page(); }
+    static RearPanel cameraPanel() { return active() && panel.page()==RearPanel.CAMERA ? panel : null; }
+
+    static void launchRearCamera(boolean gallery) {
+        Activity host=front.get();
+        if (app==null || !awake(app) || !RearCameraActivity.unlocked(app)) return;
+        RearCameraActivity.open(valid(host)?host:app, gallery);
+    }
 
     private static void style(RearPanel p) {
         int face = prefs.getInt("face", 0), colour = prefs.getInt("colour", 0);
@@ -205,7 +212,7 @@ final class RearLink {
         if (!valid(host)) return;
         init(host);
         if (active() || !prefs.getBoolean("autoPanel", true)) return;
-        selected = Math.floorMod(prefs.getInt("startPage",0),4);
+        selected = Math.floorMod(prefs.getInt("startPage",0),RearPanel.PAGE_COUNT);
         wanted = true;
         watch();
         resumeWhenVisible();
@@ -220,7 +227,7 @@ final class RearLink {
         if (!valid(host)) return;
         init(host);
         if (!prefs.getBoolean("autoPanel", true)) prefs.edit().putBoolean("autoPanel", true).apply();
-        selected = Math.floorMod(which, 4);
+        selected = Math.floorMod(which, RearPanel.PAGE_COUNT);
         if (active()) {
             if (panel.page() != selected) panel.setPage(selected);
             else notifyHost();
@@ -274,7 +281,8 @@ final class RearLink {
             Window w = p.getWindow();
             if (w == null) return false;
             w.setBackgroundDrawableResource(android.R.color.black);
-            w.addFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_SECURE);
+            w.addFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_SECURE
+                    | WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED);
             w.setLayout(-1,-1);
             p.setContentView(live, new ViewGroup.LayoutParams(-1,-1));
             p.setOnDismissListener(dialog -> {
@@ -334,14 +342,18 @@ final class RearLink {
         if (d != null && d.isShowing()) d.dismiss();
     }
 
-    private static void beginReply(Alerts.Item item) {
-        if (target != null || !active() || !item.canReply() || !item.stillCurrent(app)) return;
+    private static boolean frontReply;
+    static void replyFromHome(Alerts.Item item) { beginReply(item,true); }
+    private static void beginReply(Alerts.Item item) { beginReply(item,false); }
+    private static void beginReply(Alerts.Item item, boolean fromHome) {
+        if (target != null || (!fromHome && !active()) || !item.canReply() || !item.stillCurrent(app)) return;
         Activity a = front.get();
         if (!valid(a) || !a.hasWindowFocus()) {
             note("Open KOGG-OS or Mini screen on the front, then tap Reply again.");
             return;
         }
         target = item;
+        frontReply = fromHome;
         speaker = new WeakReference<>(a);
         recognizing = true;
         requestCode = 0x5a00 + ((requestCode + 1) & 0xff);
@@ -361,7 +373,7 @@ final class RearLink {
         try {
             ArrayList<String> choices = result == Activity.RESULT_OK && data != null
                 ? data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS) : null;
-            if (item == null || !wanted || !valid(host) || choices == null || choices.isEmpty()
+            if (item == null || (!frontReply && !wanted) || !valid(host) || choices == null || choices.isEmpty()
                     || choices.get(0) == null || choices.get(0).trim().isEmpty()
                     || !item.canReply() || !item.stillCurrent(host)) {
                 cancelReply();

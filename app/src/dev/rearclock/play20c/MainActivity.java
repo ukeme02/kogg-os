@@ -28,12 +28,13 @@ import android.widget.Toast;
 
 /** Controls for the entire rear display. The front preview never contains real messages. */
 public final class MainActivity extends Activity {
-    private static final String[] PAGES={"Clock","Alerts","Music","Tools"};
+    private static final String[] PAGES={"Clock","Alerts","Music","Tools","Camera"};
     private static final String[] HINTS={
         "Tap the clock for alerts. Swipe sideways to switch pages.",
         "Sample alerts. Tap a card to read it or swipe up to browse.",
         "Use the back screen for playback and volume.",
-        "Use the timer, stopwatch and calendar on the back screen."
+        "Use the timer, stopwatch and calendar on the back screen.",
+        "Tap Rear camera below. Unlock your phone to use the shutter."
     };
     private static final int BG=0xff0c1017, WHITE=0xfff5f7fb, DIM=0xffb3bece;
     private static final int FILL=-1, WRAP=-2;
@@ -201,16 +202,19 @@ public final class MainActivity extends Activity {
             tab.setOnClickListener(v->preview.setPage(dest));
         }
         int space=getResources().getDisplayMetrics().widthPixels-dp(42);
-        int columns=space>=widest*4?4:space>=widest*2?2:1;
+        int columns=space>=widest*tabs.length?tabs.length:space>=widest*3?3:space>=widest*2?2:1;
         for(int i=0;i<tabs.length;i+=columns){
             LinearLayout strip=line(true);
             bar.addView(strip,layout(FILL,WRAP,0));
-            for(int j=i;j<i+columns;j++)strip.addView(tabs[j],new LinearLayout.LayoutParams(0,WRAP,1));
+            for(int j=i;j<Math.min(tabs.length,i+columns);j++)strip.addView(tabs[j],new LinearLayout.LayoutParams(0,WRAP,1));
         }
         tip=text("",13,DIM);tip.setGravity(Gravity.CENTER);
         tip.setPadding(dp(8),0,dp(8),0);body.addView(tip,layout(FILL,WRAP,10));
     }
     private void buildSettings(){
+        LinearLayout captures=section("Camera & photos");
+        row(captures,"Rear camera","Preview and take a photo on the back",null,()->RearCameraActivity.open(this,false));
+        row(captures,"View photos","Recent shots or a photo you choose",null,()->RearCameraActivity.open(this,true));
         LinearLayout panel=section("Display");
         startPage=row(panel,"Start page","",null,this::pickStartPage);
         clockStyle=row(panel,"Clock Studio","",null,()->HomeActivity.studio(this));
@@ -230,7 +234,8 @@ public final class MainActivity extends Activity {
         TextView speech=text("On supported messages, tap Reply to dictate. Your speech provider may process the audio. Review the draft on the front before sending.",13,DIM);
         speech.setPadding(dp(5),0,dp(5),0);body.addView(speech,layout(FILL,WRAP,10));
         LinearLayout actions=section("Quick access");
-        row(actions,"Add Quick Settings tile","Start or stop KOGG-OS from the pull-down menu",null,()->RearTile.request(this));
+        row(actions,"Add Mini screen tile","Start or stop the rear panel",null,()->RearTile.request(this));
+        row(actions,"Add KOGG controls tile","Open the quick panel from other apps",null,()->PanelTile.request(this));
         row(actions,"HONOR Mini screen settings","Wake gestures and screen timeout",null,()->HomeActivity.honorSettings(this));
         TextView stock=text("Hold the rear screen for a second to return to HONOR’s controls.",13,DIM);
         stock.setPadding(dp(5),0,dp(5),0);body.addView(stock,layout(FILL,WRAP,10));

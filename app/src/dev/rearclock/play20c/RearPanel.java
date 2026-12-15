@@ -34,7 +34,7 @@ import java.util.Locale;
 import java.text.SimpleDateFormat;
 import java.util.function.Consumer;
 
-/** Four touch pages. Notification text is drawn directly, never kept in the view hierarchy. */
+/** Five touch pages. Camera frames only exist while the camera host is in front. */
 final class RearPanel extends FrameLayout {
     private static final int BLACK=0xff071626, WHITE=0xfffbfcff, SOFT=0xffdfebff, DIM=0x65c4d9ff;
     private static final String[][] EXAMPLES={
@@ -44,7 +44,22 @@ final class RearPanel extends FrameLayout {
     };
     private final ClockFace clock;
     private final PocketTools tools=new PocketTools();
-    private static final int PAGE_COUNT=4;
+    static final int CAMERA=4, PAGE_COUNT=5;
+    private RearCameraActivity camera;
+    private int downPage;
+    void attachCamera(RearCameraActivity host,android.view.TextureView view) {
+        if(preview || current!=CAMERA)return;
+        camera=host;
+        clearPopup();
+        addView(view,new LayoutParams(-1,-1));
+        invalidate();
+    }
+    void detachCamera(RearCameraActivity host,android.view.TextureView view) {
+        if(view!=null && view.getParent()==this)removeView(view);
+        if(camera==host)camera=null;
+        invalidate();
+    }
+    int rotationTurns(){return turns;}
     private final boolean preview;
     private final AudioManager audio;
     private final KeyguardManager keyguard;
@@ -82,6 +97,7 @@ final class RearPanel extends FrameLayout {
     private final BroadcastReceiver privacy=new BroadcastReceiver() {
         @Override public void onReceive(Context ctx,Intent event) {
             blank=Intent.ACTION_SCREEN_OFF.equals(event.getAction());
+            if(blank && camera!=null)camera.shutdown();
             clearSelection();
             invalidate();
         }
@@ -169,7 +185,8 @@ final class RearPanel extends FrameLayout {
     private void describePage() {
         String summary=current==0?"Clock. Tap for alerts.":current==1?
             "Alerts. Tap an app to preview. Scroll up or down to browse.":current==2?
-            "Media. Previous, play or pause, and next across the middle. Volume below.":tools.description();
+            "Media. Previous, play or pause, and next across the middle. Volume below.":current==CAMERA?
+            "Rear camera. Tap Open for the camera or Photos to review. Swipe sideways to exit.":tools.description();
         setContentDescription((preview?"Preview. ":"")+"Page "+(current+1)+" of "+PAGE_COUNT+". "+summary);
     }
     @Override public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo info) {
@@ -205,6 +222,8 @@ final class RearPanel extends FrameLayout {
     void setPage(int page) {
         int dest=Math.floorMod(page,PAGE_COUNT);
         if (dest==current) return;
+        if(current==CAMERA && camera!=null)camera.shutdown();
+        if(dest==CAMERA)clearPopup();
         tools.unschedule();
         current=dest;
         clearSelection();
@@ -227,6 +246,7 @@ final class RearPanel extends FrameLayout {
         }
     }
     @Override protected void onDetachedFromWindow() {
+        if(camera!=null)camera.shutdown();
         removeCallbacks(closeHold);
         tools.unschedule();
         clearPopup();
@@ -339,6 +359,27 @@ final class RearPanel extends FrameLayout {
         super.dispatchDraw(c);
         c.save();
         c.concat(pose);
+        if(current==CAMERA){
+            if(camera!=null && !locked()){
+                camera.drawRear(c,width,height,accent);
+                c.restore();
+                return;
+            }
+            background(c);
+            float cx=width/2, cy=height/2;
+            glass(c,cx-34,cy-86,68,50,14);
+            fill(WHITE);c.drawCircle(cx,cy-61,16,pen);
+            fill(BLACK);c.drawCircle(cx,cy-61,12,pen);
+            fill(accent);c.drawCircle(cx+4,cy-65,4,pen);
+            centre(c,"Rear camera",cx,cy-12,width-22,21,WHITE);
+            String instruction=preview?"Use setup below":locked()?"Unlock on front":"Tap to begin";
+            centre(c,SystemClock.uptimeMillis()<until?feedback:instruction,cx,cy+16,width-16,14,SOFT);
+            glass(c,12,cy+37,cx-17,46,22);
+            jewel(c,cx+5,cy+37,cx-17,46);
+            centre(c,"Photos",cx/2+4,cy+60,cx-26,16,WHITE);
+            centre(c,"Open",cx+cx/2-4,cy+60,cx-26,16,BLACK);
+            drawDots(c);c.restore();return;
+        }
         Alerts.Item incoming=updatePopup();
         if (sampleVisible) {
             if (current!=0) background(c);
@@ -363,13 +404,16 @@ final class RearPanel extends FrameLayout {
             drawMedia(c);
             if (isShown() && !preview) postInvalidateDelayed(1200);
         } else tools.draw(c);
-        for (int n=0;n<PAGE_COUNT;n++) {
-            boolean active=n==current;
-            float x=mid+20*(n-1.5f);
-            box(c,x-(active?7:3),height-13,active?14:6,6,3,active?accent:DIM);
-        }
+        drawDots(c);
         if (incoming!=null) drawPopup(c,incoming);
         c.restore();
+    }
+    private void drawDots(Canvas c){
+        for(int i=0;i<PAGE_COUNT;i++){
+            boolean selected=i==current;
+            float x=width*.5f+18*(i-(PAGE_COUNT-1)*.5f);
+            box(c,x-(selected?6:3),height-13,selected?12:6,6,3,selected?accent:DIM);
+        }
     }
     private void drawPopup(Canvas c,Alerts.Item item) {
         boolean sample=item==null;
@@ -818,8 +862,14 @@ final class RearPanel extends FrameLayout {
         else if (open && x>=left && x<=left+w && !target.open(getContext())) showFeedback("Cannot open on phone");
     }
     private void tap(float x,float y) {
-        if (y>height-24 && Math.abs(x-width/2)<40) {
-            setPage((int)((x-width/2+40)/20));
+        if(current==CAMERA && camera!=null){
+            if(!locked())camera.rearTap(x,y,width,height);
+        } else if (y>height-24 && Math.abs(x-width/2)<9*PAGE_COUNT) {
+            setPage((int)((x-width/2+9*PAGE_COUNT)/18));
+        } else if(current==CAMERA){
+            if(preview || locked() || y<height/2+34 || y>height/2+88)return;
+            showFeedback("Check front screen");
+            RearLink.launchRearCamera(x<width/2);
         } else if (current==0) {
             setPage(1);
         } else if (current==2) {
@@ -838,6 +888,8 @@ final class RearPanel extends FrameLayout {
             case MotionEvent.ACTION_DOWN:
                 if (x<0 || y<0 || x>width || y>height) return false;
                 downX=x; downY=y; dragged=false; closedByHold=false;
+                downPage=current;
+                if(current==CAMERA && camera!=null)camera.rearDown();
                 downOnPopup=hasPopup(); downGeneration=popupGeneration;
                 getParent().requestDisallowInterceptTouchEvent(true);
                 if (!preview && closeListener!=null) postDelayed(closeHold,800);
@@ -853,7 +905,7 @@ final class RearPanel extends FrameLayout {
             case MotionEvent.ACTION_UP:
                 removeCallbacks(closeHold);
                 getParent().requestDisallowInterceptTouchEvent(false);
-                if (closedByHold) break;
+                if (closedByHold || current!=downPage) break;
                 // Never pass a tap through a disappearing or replaced card to
                 // the media, reply or launch actions underneath.
                 if (downGeneration!=popupGeneration) break;
@@ -866,6 +918,7 @@ final class RearPanel extends FrameLayout {
                 if (Math.abs(dx)>30 && Math.abs(dx)>Math.abs(dy)) setPage(current+(dx<0?1:-1));
                 else if (Math.abs(dy)>30 && current==1) browse(dy<0?1:-1);
                 else if (Math.abs(dy)>30 && current==3) tools.swipe(dy<0?1:-1);
+                else if (Math.abs(dy)>30 && current==CAMERA && camera!=null && !locked())camera.browse(dy<0?1:-1);
                 else if (!dragged && Math.max(Math.abs(dx),Math.abs(dy))<=19) {
                     tap(x,y);
                     super.performClick();

@@ -26,6 +26,8 @@ public final class HomeActivity extends Activity {
     private HomeApps catalog;
     private Crystal glass;
     private FrameLayout root,area,overlay;
+    private InboxView inbox;
+    private QuickPanel quickPanel;
     private LinearLayout desktop,pinsA,pinsB,dock;
     private final String[] slots=new String[12];
     private TextView date,clock,linkState,miniCount,energy;
@@ -119,21 +121,26 @@ public final class HomeActivity extends Activity {
         buildHome();setContentView(root);
         if(Build.VERSION.SDK_INT>=33)getOnBackInvokedDispatcher().registerOnBackInvokedCallback(0,this::back);
         if(STUDIO.equals(getIntent().getAction()))root.post(this::studioPage);
+        if(PanelTile.ACTION.equals(getIntent().getAction()))root.post(this::quickPage);
     }
     @Override public void onNewIntent(Intent i){
         super.onNewIntent(i);setIntent(i);
-        if(STUDIO.equals(i.getAction()))studioPage();else close();
+        if(STUDIO.equals(i.getAction()))studioPage();
+        else if(PanelTile.ACTION.equals(i.getAction()))quickPage();
+        else close();
     }
     @Override protected void onResume(){
         super.onResume();
         Performance.apply(this);appearance();
         RearLink.attach(this,this::sync);RearLink.restore(this);
+        if(quickPanel!=null)quickPanel.refresh();
         catalog.start();ui.removeCallbacks(tick);tick.run();
         IntentFilter f=new IntentFilter(Intent.ACTION_BATTERY_CHANGED);
         if(Build.VERSION.SDK_INT>=33)registerReceiver(power,f,Context.RECEIVER_NOT_EXPORTED);else registerReceiver(power,f);
         sync();
     }
     @Override protected void onPause(){
+        if(inbox!=null)close();
         ui.removeCallbacks(tick);
         try{unregisterReceiver(power);}catch(Exception ignored){}
         catalog.stop();super.onPause();
@@ -159,7 +166,10 @@ public final class HomeActivity extends Activity {
                 if(Math.abs(dy)>dp(55)&&Math.abs(dy)>Math.abs(dx)*1.35){
                     MotionEvent stop=MotionEvent.obtain(event);stop.setAction(MotionEvent.ACTION_CANCEL);
                     super.dispatchTouchEvent(stop);stop.recycle();
-                    if(dy<0)drawer(false,-1);else centre();return true;
+                    if(dy<0)drawer(false,-1);
+                    else if(downX<root.getWidth()*.5f)inboxPage();
+                    else quickPage();
+                    return true;
                 }
             }
         }
@@ -211,8 +221,8 @@ public final class HomeActivity extends Activity {
     private void sync(){
         if(isDestroyed())return;
         boolean active=RearLink.active();
-        int page=Math.floorMod(RearLink.page(),4);
-        String name=new String[]{"Clock","Alerts","Music","Tools"}[page];
+        int page=Math.floorMod(RearLink.page(),RearPanel.PAGE_COUNT);
+        String name=new String[]{"Clock","Alerts","Music","Tools","Camera"}[page];
         String label=active?name+(RearLink.awake(this)?"  ·  Live":"  ·  Idle"):"Off";
         if(!label.contentEquals(linkState.getText()))linkState.setText(label);
         int next=active?page:-1, ink=accent();
@@ -226,6 +236,8 @@ public final class HomeActivity extends Activity {
         }
         lastActive=next;lastInk=ink;
         int count=Alerts.count(this);
+        if(inbox!=null)inbox.refresh();
+        if(quickPanel!=null && count!=lastBadge)quickPanel.refresh();
         if(count==lastBadge)return;
         lastBadge=count;
         miniCount.setText(count==0?"":count>99?"99+":String.valueOf(count));
@@ -307,7 +319,11 @@ public final class HomeActivity extends Activity {
         hit(find,"Search apps",()->drawer(true,-1));
         LinearLayout shortcuts=box(true);shortcuts.addView(find,lp(109,42,0));
         LinearLayout.LayoutParams appsIcon=lp(43,43,0);appsIcon.leftMargin=dp(8);
-        shortcuts.addView(symbol("control","Control centre",this::centre),appsIcon);
+        shortcuts.addView(symbol("control","Quick controls",this::quickPage),appsIcon);
+        LinearLayout.LayoutParams bellIcon=lp(43,43,0);bellIcon.leftMargin=dp(8);
+        shortcuts.addView(symbol("bell","Notifications",this::inboxPage),bellIcon);
+        LinearLayout.LayoutParams cameraIcon=lp(43,43,0);cameraIcon.leftMargin=dp(8);
+        shortcuts.addView(symbol("camera","Rear camera",this::cameraPage),cameraIcon);
         desktop.addView(shortcuts,lp(-1,46,compact?4:12));
         space(desktop,.29f);
         dock=box(true);dock.setBackground(glass.pane(32,false));dock.setPadding(dp(6),0,dp(6),0);
@@ -380,9 +396,12 @@ public final class HomeActivity extends Activity {
         if(search!=null)getSystemService(InputMethodManager.class).hideSoftInputFromWindow(search.getWindowToken(),0);
     }
     private void close(){
+        boolean wasPrivate=inbox!=null;
+        inbox=null;quickPanel=null;
         hideIme();sheet="";grid=null;adapter=null;search=null;results=null;replace=-1;
         if(overlay!=null){overlay.animate().cancel();area.removeView(overlay);overlay=null;}
         desktop.setVisibility(View.VISIBLE);
+        if(wasPrivate)getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
     }
     private FrameLayout overlay(String tag){
         close();sheet=tag;overlay=new FrameLayout(this);overlay.setClickable(true);
@@ -499,6 +518,24 @@ public final class HomeActivity extends Activity {
         b.addView(caption,lp(-1,22,3));
         hit(b,text,()->open(action));return b;
     }
+    private void cameraPage(){
+        close();
+        RearCameraActivity.open(this,false);
+    }
+    private void inboxPage(){
+        FrameLayout host=overlay("inbox");
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        inbox=new InboxView(this,glass,this::close,RearLink::replyFromHome);
+        host.addView(inbox,new FrameLayout.LayoutParams(-1,-1));
+        inbox.refresh();
+    }
+    private void quickPage(){
+        FrameLayout host=overlay("quick");
+        quickPanel=new QuickPanel(this,glass,this::close,this::inboxPage,this::centre,
+                this::miniScreen,this::cameraPage,this::settingsPage);
+        host.addView(quickPanel,new FrameLayout.LayoutParams(-1,-1));
+        quickPanel.refresh();
+    }
     private void centre(){
         LinearLayout group=page("centre","Control centre");
         LinearLayout quick=box(true);group.addView(quick,lp(-1,89,10));
@@ -509,6 +546,7 @@ public final class HomeActivity extends Activity {
         heading(group,"Personalise");
         row(group,"clock","Clock Studio","Faces, fonts, colours and presets",this::studioPage);
         row(group,"mini","Mini screen","Panel controls, previews and message pop-ups",this::miniScreen);
+        row(group,"camera","Rear camera","Take and review photos on the mini screen",this::cameraPage);
         row(group,"type","Interface font",KoggType.names[KoggType.choice()],this::typePage);
         row(group,"sun","Display & camera","Refresh rate, battery and camera shortcuts",this::performancePage);
         heading(group,"Wallpaper");
@@ -526,14 +564,16 @@ public final class HomeActivity extends Activity {
             weighted(sizes,v,1,-1,i==0?0:6);hit(v,null,()->{prefs.edit().putInt("iconDelta",delta).apply();bindPins();close();});
         }
         heading(group,"System");
+        row(group,"control","Add KOGG controls tile","Open the panel from Android Quick Settings",()->PanelTile.request(this));
         row(group,"up","KOGG-OS updates","Version, signed updates and Android settings",this::updatesPage);
         row(group,"settings","Phone settings","Apps, accessibility, privacy and more",this::settingsPage);
         row(group,"home",isHome()?"Change default Home":"Use KOGG-OS as Home","Choose your home app",this::chooseHome);
-        TextView tip=txt("Swipe up for apps. Swipe down for controls. Hold an app to replace it or move it to the dock.",13,SOFT,false);
+        TextView tip=txt("Swipe up for apps. Swipe down on the left for notifications or the right for controls. Hold the wallpaper to personalise.",13,SOFT,false);
         group.addView(tip,lp(-1,-2,17));
     }
     private void settingsPage(){
         LinearLayout group=page("settings","Phone settings");
+        row(group,"control","Add KOGG controls tile","Access the panel from Android Quick Settings",()->PanelTile.request(this));
         row(group,"mini","Mini screen","Controls, notifications and rotation",this::miniScreen);
         row(group,"type","Interface font",KoggType.names[KoggType.choice()],this::typePage);
         row(group,"access","Accessibility","Screen reader, magnification and text size",()->open(Settings.ACTION_ACCESSIBILITY_SETTINGS));

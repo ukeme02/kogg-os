@@ -79,3 +79,11 @@ footer{padding:36px 0 46px;color:var(--faded);border-top:1px solid var(--edge);f
 @media(max-width:520px){.shell{width:90%}.brand{font-size:17px;gap:8px}.brand img{width:29px}.repo{font-size:13px;padding:9px 13px}.eyebrow{font-size:10.5px}.hero{padding-top:33px}.copy p{font-size:16px;text-wrap:balance}.art{width:100%;margin-top:38px}.primary{padding:15px 18px}.primary,.plain{font-size:14px;gap:7px}.modes{justify-content:space-between;gap:6px}.modes button{font-size:13px;gap:6px;flex-direction:column;padding:10px 4px;border-radius:16px;flex:1}.stage{border-radius:23px}.columns p,.demo-text p,.setup p{font-size:16px}.demo,.setup,.features{padding-bottom:54px}.demo h2,.features h2,.setup h2{font-size:35px}h1{font-size:11.7vw}.actions{gap:17px}.columns{gap:30px}summary{font-size:17px}}
 @media(max-width:365px){.actions{gap:15px;flex-direction:column}.hero{padding-top:25px}.repo .out{display:none}}
 @media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}*,*:before,*:after{animation:none!important;transition:none!important}}
+#display #lens{background:linear-gradient(#0c163b22,#0a102122),url(media/fjord.png) center 46%/cover;justify-content:space-between}
+#lens span,#lens.review i{padding:1cqw 2cqw;border-radius:6cqw;background:#09121cc9;font-weight:700;font-size:2.3cqw}
+#lens:not(.review) i{height:6.8cqw;width:6.8cqw;border-radius:100%;background:white;border:.36cqw solid #12192e;outline:.4cqw solid white}
+#display #lens.review{background-color:#080c11;background-size:contain;background-repeat:no-repeat}
+#lens.review i{font-style:normal;background:var(--apricot);color:var(--night)}
+.down{transform:rotate(90deg)}.setup .release{font-size:15px;margin-top:18px;color:var(--soft)}.release a:hover{text-decoration:underline}
+@media(min-width:821px){.modes button{font-size:14px;padding:12px;gap:6px}.modes{gap:7px}}
+@media(max-width:420px){.modes button{font-size:11px}.modes{gap:4px}}

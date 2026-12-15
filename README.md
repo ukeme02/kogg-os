@@ -1,38 +1,47 @@
 # KOGG-OS
 
-KOGG-OS is an Android launcher and mini screen companion designed for the **HONOR Play20C**. Pin your favourite apps on the front, then turn the phone over to read an alert, pause a song or check a timer.
+**Version 1.3.1 · Build 8** · [Download the signed APK](https://github.com/ukeme02/kogg-os/releases/download/v1.3.1/KOGG-OS.apk) · [Try the web demo](https://kogg-os.pages.dev/#mini-screen) · [Changelog](CHANGELOG.md)
 
-It runs as a regular Android app. Your existing firmware, lock screen and system settings stay in place. You can try the launcher before making it your default Home app.
+KOGG-OS is an Android launcher and mini screen companion for the **HONOR Play20C**. Use the back display to frame a selfie with the rear camera, check a message, change the music or start a timer. Your Android firmware, lock screen and system settings stay in place.
 
-[Try the mini screen](https://kogg-os.pages.dev/#mini-screen) · [Website source](site/) · [Changelog](CHANGELOG.md) · [Android project](app/)
+## Get started
+
+Open the signed APK in Android Files and review the installation prompt. Launch **KOGG-OS** and tap **Mini screen** to set a start page, adjust rotation or try **Test message pop-up**. The front preview uses sample data.
+
+To make KOGG-OS your default or switch back, go to **Android Settings → Apps → Default apps → Home app**. The switch in **Mini screen** controls the rear panel independently.
+
+Home requires Android 8.0 or later. The rear panel needs a public 240 × 296 Android presentation display in either orientation. HONOR controls wake gestures and timeout. Rear capture and recent photo review require Android 10 or later.
 
 ## Get around
 
 | Where | What to do |
 | --- | --- |
-| Home | Swipe up to find an app. Hold an icon to replace it or move it to the dock. |
-| Controls | Swipe down on Home to change the wallpaper, interface font or icon size. |
-| Clock Studio | Choose a clock face, numerals, colours and background. Save a preset to use again. |
-| Mini screen | Pick a start page, rotate the display in quarter turns and try a sample alert. |
-| Back of the phone | Swipe sideways between Clock, Alerts, Music and Tools. Tap the clock to jump to alerts. |
-| Tools | Swipe up or down to switch between a countdown, stopwatch and month calendar. |
+| Home | Swipe up for apps. Hold an icon to move, replace or unpin it. |
+| Left half of Home | Swipe down below the status bar for notifications. Tap one to expand it. Dismiss also clears the alert in Android. |
+| Right half of Home | Swipe down for quick controls. Adjust media volume or Home brightness. **Reset** restores system brightness. |
+| Wallpaper | Hold an empty area for Control centre, fonts, wallpaper and icon sizes. Tap the large clock for Clock Studio. |
+| Rear display | Swipe sideways between Clock, Alerts, Music, Tools and Camera. Swipe vertically in Tools for the timer, stopwatch and calendar. |
+| Android Quick Settings | Choose **Mini screen → Quick access → Add KOGG controls tile** and confirm to open controls from other apps. The separate **Mini screen** tile starts and stops the rear panel. |
 
-## Try it on a phone
+## Rear camera and photo review
 
-1. Install a [debug build](#build-from-source) and open **KOGG-OS**. Swipe down and choose **Mini screen**. You can also open **Mini screen** directly from the app drawer.
-2. Wake the rear display, turn on the mini screen switch and choose your start page. Use **Rotate mini screen** if the clock faces sideways.
-3. Try **Test message pop-up** before enabling real alerts. The front preview uses sample data.
-4. To use KOGG-OS every time you press Home, select **Use KOGG-OS as Home** in controls. To switch back, open Android Settings, search for **Home app** and choose your previous launcher.
+1. Unlock the phone and tap the camera beside Search. Allow camera access, tap **Start preview**, keep the front controls open and wake the mini screen.
+2. Tap the live image for **Rotate**, **Flip** and **Fill/Fit**. Fit shows the whole image. Fill crops the edges on screen. These adjustments affect only the viewfinder and photo review. The saved file stays unchanged.
+3. Tap the white rear shutter to save a JPEG in `DCIM/KOGG-OS`. The photo appears on the back and is visible in your phone’s gallery.
 
-The app requires Android 8.0 (API 26) or later. Rear controls depend on Android exposing a public 240 × 296 presentation display in either orientation. The front preview can work without that hardware. HONOR controls wake gestures and screen timeout.
+Open **Mini screen → View photos** to browse recent KOGG shots. **Choose a photo** uses Android’s picker to share just the selected image. The live camera stops when you leave the controls, lock the phone or let the rear screen sleep.
 
 ## Notifications and privacy
 
-Android notification access is optional and permits KOGG-OS to read active notifications. **Previews & voice replies** starts enabled. Turn it off before granting access if you prefer to show only app names and counts. Message text stays hidden while the phone is locked. Anyone looking at the back of an unlocked phone may see a preview.
+Optional **Notification access** lets KOGG-OS read active alerts. **Previews & voice replies** starts enabled. Turn it off before granting access to show only app names and counts. Message text stays hidden while locked. Anyone looking at the back of an unlocked phone may see a preview.
 
-With access enabled, tap a notification to read the text its app provides. **Reply** appears when the source app offers a compatible reply action. Your phone's speech recognizer may process audio online. Review the draft on the front screen and tap **Send** to confirm.
+**Reply** appears for compatible notifications. Your speech provider may process audio online. Review the draft on the front and tap **Send** to confirm. KOGG-OS saves no message history and requests no internet permission. Revoke notification access in Android Settings at any time.
 
-You can turn off **Message pop-ups** separately or revoke **Notification access** in Android Settings. The launcher requests no internet permission.
+## Updates
+
+Download a newer signed APK. In **Control centre → KOGG-OS updates → Check local APK**, select the file to compare its app ID, signing certificate, Android requirement and build number against the installed version. This is a preliminary check. If the signer differs, stop and keep the installed app.
+
+Open the same file in Android Files to approve the update. Android verifies the APK signature and integrity and checks that the signer can update the installed app. **Check Android updates** opens the phone’s system updater separately.
 
 ## Build from source
 
@@ -52,16 +61,6 @@ gradle :app:installDebug
 
 Debug builds use `dev.rearclock.play20c.debug` so they can coexist with the release app, `dev.rearclock.play20c`. Each has its own settings and notification access.
 
-## Updates
-
-**KOGG-OS updates** compares a local APK's app ID, signing certificate, Android requirement and build number with the installed app. Android performs the final integrity check when you choose to install an update. The separate system update shortcut opens Android settings where available.
-
 ## Project files
 
-The [Android source](app/src/dev/rearclock/play20c/) contains the Home launcher, mini screen, notification listener and clock editor. The [site directory](site/) contains the public landing page. The bundled Nunito Sans typeface includes its [SIL Open Font License](app/assets/OFL.txt).
-
-## Website
-
-The landing page uses local HTML, CSS, JavaScript and assets. Serve the `site` directory with a static server for development. The demo uses local time and fictional content. It does not read phone notifications, record speech or control a real device.
-
-Cloudflare Pages serves the contents of `site` directly, with no build step. The public site is at [kogg-os.pages.dev](https://kogg-os.pages.dev/).
+Browse the [Android source](app/src/dev/rearclock/play20c/) and [Nunito Sans font licence](app/assets/OFL.txt). Cloudflare Pages serves [kogg-os.pages.dev](https://kogg-os.pages.dev/) directly from [site/](site/). Serve that directory locally with any static server. The web demo uses sample content and local time.

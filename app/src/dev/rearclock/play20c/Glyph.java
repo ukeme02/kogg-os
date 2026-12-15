@@ -45,6 +45,7 @@ final class Glyph extends View {
         case "up":line(c,12,20,12,4,5,11,12,4,12,4,19,11);break;
         case "right":line(c,9,6,15,12,15,12,9,18);break;
         case "plus":line(c,5,12,19,12,12,5,12,19);break;
+        case "camera":c.drawRoundRect(2,6,22,20,4,4,p);line(c,8,6,10,3,10,3,14,3,14,3,16,6);c.drawCircle(12,13,4,p);break;
         case "type":line(c,2,19,8,5,8,5,14,19,4,15,12,15,18,11,18,19);c.drawCircle(18,15,4,p);break;
         case "access":c.drawCircle(12,4,2,p);line(c,3,8,12,9,12,9,21,8,12,9,12,14,12,14,7,22,12,14,17,22);break;
         case "back":line(c,14,5,7,12,7,12,14,19);break;
