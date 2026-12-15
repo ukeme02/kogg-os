@@ -130,6 +130,7 @@ product_settings() {
   shell am start -W -a "$package.NOTIFICATION_SETTINGS" -n "$package/.MiniAlertSettings"
   sleep 2
   shell dumpsys activity activities | grep 'topResumedActivity' | grep -E 'dev\.rearclock\.play20c/\.(MiniAlertSettings|MainActivity)'
+  image product-alerts
   local ui="$RUNNER_TEMP/alerts.xml"
   shell uiautomator dump --compressed /data/local/tmp/kogg-alerts.xml
   guest pull /data/local/tmp/kogg-alerts.xml "$ui"
@@ -137,11 +138,14 @@ product_settings() {
 import sys
 import xml.etree.ElementTree as ET
 nodes = ET.parse(sys.argv[1]).iter("node")
-visible = {n.get("text") for n in nodes if n.get("package") == "dev.rearclock.play20c"}
-if not {"Notifications", "Notification access"} <= visible:
-    raise SystemExit("Notification controls are not in the visible hierarchy")
+# MainActivity exposes each row as one labelled accessibility action. Its
+# visible child captions are deliberately hidden from accessibility services.
+labels = [(n.get("text", "") + " " + n.get("content-desc", "")).strip()
+          for n in nodes if n.get("package") == "dev.rearclock.play20c" and n.get("clickable") == "true"]
+for title in ("Notification access", "Message pop-ups", "Previews & voice replies"):
+    if not any(label.startswith(title) for label in labels):
+        raise SystemExit(f"Missing visible {title} action, found {labels!r}")
 PY
-  image product-alerts
   report "The mini-screen alerts alias opened notification controls after cold boot"
 }
 for tile in PanelTile InboxTile RearTile; do
