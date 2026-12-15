@@ -6,7 +6,7 @@ KOGG-OS is an Android launcher and mini screen companion for the **HONOR Play20C
 
 ## Android platform development
 
-Run the [Android emulator lab](platform/avd/README.md) to test the signed release on Android 16 or 17 with the Play20C display sizes. The [GitHub workflow](https://github.com/ukeme02/kogg-os/actions/workflows/android-lab.yml) uses a temporary virtual phone and saves screenshots and test results.
+Run the [Android emulator lab](platform/avd/README.md) to test the signed release or build the current platform app with both Settings shortcuts on Android 16 or 17. The [GitHub workflow](https://github.com/ukeme02/kogg-os/actions/workflows/android-lab.yml) uses a temporary virtual phone with Play20C display sizes and saves screenshots and test results.
 
 The [KOGG-OS virtual phone](platform/README.md) is an experimental Android 16 system target for Cuttlefish. It integrates KOGG Home, a Mini screen entry in Display settings, Quick Settings defaults, notification styling and Nunito Sans Expanded framework resources. A complete build and boot test are pending. The signed APK remains the installable release for the Play20C.
 

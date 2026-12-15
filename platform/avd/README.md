@@ -1,6 +1,6 @@
 # Android emulator lab
 
-Test the [KOGG 1.3.2 release](https://github.com/ukeme02/kogg-os/releases/tag/v1.3.2) on Google's prebuilt Android 16 or 17 AOSP emulator. Each run creates a new x86_64 virtual phone, verifies the APK hash, installs the app and selects KOGG as Home. The lab uses a 720 × 1576 main display at 272 dpi and simulates a 296 × 240 secondary display at 213 dpi.
+Test the [KOGG 1.3.2 release](https://github.com/ukeme02/kogg-os/releases/tag/v1.3.2) or build the app from the platform inputs on Google's prebuilt Android 16 or 17 AOSP emulator. Each run creates a new x86_64 virtual phone, installs the app and selects KOGG as Home. The lab uses a 720 × 1576 main display at 272 dpi and simulates a 296 × 240 secondary display at 213 dpi.
 
 ## Run a test
 
@@ -8,7 +8,14 @@ Both [Android 16](https://github.com/ukeme02/kogg-os/actions/runs/49629285264) a
 
 1. Open [KOGG Android lab](https://github.com/ukeme02/kogg-os/actions/workflows/android-lab.yml) with write access to the repository.
 2. Select **Run workflow**, choose **main** and select Android 16 (default) or Android 17.
-3. Read the job summary and download **kogg-android-16** or **kogg-android-17** from the run page within three days. On failure, check the failing step and any partial report before interpreting the screenshots.
+3. Select the **release** or **product-app** variant and start the run.
+4. Read the job summary and download **kogg-android-16** or **kogg-android-17** from the run page within three days. On failure, check the failing step and any partial report before interpreting the screenshots.
+
+## Choosing a variant
+
+**release** verifies the SHA-256 of the public 1.3.2 APK and tests the exact release. **product-app** compiles the current Java sources, resources and [product manifest](../settings/SettingsManifest.xml) with the Android SDK. The manifest merger adds the Settings entries before the 24 host tests run. A temporary signing key is generated on the runner. The workflow never publishes the key or that APK.
+
+The product-app runs on [Android 16](https://github.com/ukeme02/kogg-os/actions/runs/49635961813) and [Android 17](https://github.com/ukeme02/kogg-os/actions/runs/49636412082) resolved both Settings components and opened the notification shortcut after cold boot. The lab checks the accessible labels on notification access, pop-ups and voice replies. Because the APK is installed as a user app, these tests cannot prove that [Settings will list the entries](https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-16.0.0_r4/packages/SettingsLib/Tile/src/com/android/settingslib/drawer/TileUtils.java) in the system dashboard. That check needs an image with KOGG included as a system app.
 
 The workflow is manual and limited to a public repository on a standard GitHub-hosted Linux runner. The guest has no personal accounts, physical phone connection, camera feed, private signing keys or message access. The job publishes only test results and guest screenshots as artifacts. It discards the emulator at the end.
 
@@ -22,4 +29,4 @@ The workflow is manual and limited to a public repository on a standard GitHub-h
 | Mini screen | Android reports a presentation display of the expected size and a presentation window owned by KOGG. Protected content can appear as a black rectangle in screenshots. |
 | Restart | The lab reuses the [emulator's data disk](https://developer.android.com/studio/run/emulator-commandline) after shutdown with snapshots disabled. It checks Home, the tiles and the secondary window before opening any app or reapplying settings. |
 
-This tests the signed app on standard Android. The [KOGG Cuttlefish product](../README.md) has separate Settings entries, framework fonts, SystemUI resources and OTA checks that require a full source build. A virtual pass cannot establish Play20C bootloader eligibility, driver compatibility, camera quality, touch rotation, wake gestures or physical device recovery. Never install the emulator image on a phone.
+The lab uses standard Android. The [KOGG Cuttlefish product](../README.md) also includes framework fonts, SystemUI resources and OTA checks that require a full source build. A virtual pass cannot establish Play20C bootloader eligibility, driver compatibility, camera quality, touch rotation, wake gestures or physical device recovery. Never install the emulator image on a phone.
