@@ -32,10 +32,19 @@ curl --fail --silent --show-error --location --retry 3 \
   https://github.com/ukeme02/kogg-os/releases/download/v1.3.2/KOGG-OS.apk -o "$apk"
 echo "7c3560ff9a4a1d0034b2370167d857ae17d2b4433181dcb9be4bee9c2a7a4a70  $apk" | sha256sum --check
 report "KOGG 1.3.2 release SHA-256 matched"
+if [[ "$api" == 37 ]]; then
+  # The runner's old avdmanager can silently treat android-37.0 as android-0.
+  sdkmanager --install 'cmdline-tools;22.0' > "$RUNNER_TEMP/tools.log" 2>&1 || {
+    tail -c 1200 "$RUNNER_TEMP/tools.log"; exit 1;
+  }
+  export PATH="$ANDROID_HOME/cmdline-tools/22.0/bin:$PATH"
+  sdkmanager --version
+fi
 sdkmanager --install "emulator" "platform-tools" "$target" > "$RUNNER_TEMP/sdk.log" 2>&1 || {
   tail -c 1400 "$RUNNER_TEMP/sdk.log"; exit 1;
 }
 printf 'no\n' | avdmanager create avd --name "$name" --package "$target" --device pixel_5
+grep -Fx "target=$platform" "$ANDROID_AVD_HOME/$name.ini"
 sed -i -E '/^(hw\.lcd\.(width|height|density)|hw\.ramSize|showDeviceFrame) *=/d' "$ANDROID_AVD_HOME/$name.avd/config.ini"
 cat >> "$ANDROID_AVD_HOME/$name.avd/config.ini" <<'EOF'
 hw.lcd.width=720
@@ -47,8 +56,7 @@ EOF
 adb start-server
 render=(-gpu swiftshader)
 if [[ "$api" == 37 ]]; then
-  # Use the SDK's OpenGL software path for this headless guest.
-  render+=(-feature -Vulkan)
+  render=(-gpu software)
 fi
 boot_guest() {
 emulator -avd "$name" -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot \
