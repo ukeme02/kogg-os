@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0a0c12">
+  <meta name="description" content="Explore KOGG-OS, a dual-screen Android launcher for the HONOR Play20C. Try a rear display demo with clocks, notifications, music and tools.">
+  <meta property="og:title" content="KOGG-OS • One phone. Both sides.">
+  <meta property="og:description" content="A new Home for the HONOR Play20C. Try the interactive mini screen.">
+  <meta property="og:type" content="website">
+  <title>KOGG-OS — A dual-screen Android launcher</title>
+  <link rel="icon" href="mark.svg" type="image/svg+xml">
+  <link rel="preload" as="font" href="media/nunito_sans.ttf" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+<svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+<symbol id="github" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 .8C5.7.8.6 5.9.6 12.2c0 5 3.2 9.3 7.8 10.8.6.1.8-.2.8-.5v-2.2c-3.2.7-3.9-1.4-3.9-1.4-.5-1.3-1.3-1.6-1.3-1.6-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.7 1.3 3.4 1 .1-.8.4-1.3.7-1.5-2.5-.3-5.2-1.3-5.2-5.7 0-1.2.4-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.8 0c2.2-1.5 3.2-1.2 3.2-1.2.6 1.6.2 2.8.1 3.1.8.8 1.2 1.9 1.2 3.1 0 4.4-2.7 5.4-5.2 5.7.4.4.8 1.1.8 2.1v3c0 .3.2.6.8.5a11.4 11.4 0 0 0-4-22.1Z"/></symbol>
+<symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></symbol>
+<symbol id="alerts" viewBox="0 0 24 24"><path d="M6 10a6 6 0 0 1 12 0c0 4 2 4 2 7H4c0-3 2-3 2-7Zm4 10q2 2 4 0M12 2v2"/></symbol>
+<symbol id="music" viewBox="0 0 24 24"><path d="M9 17V6l11-3v11M9 10l11-3"/><ellipse cx="6" cy="18" rx="3" ry="2.6"/><ellipse cx="17" cy="15" rx="3" ry="2.6"/></symbol>
+<symbol id="tools" viewBox="0 0 24 24"><circle cx="12" cy="14" r="8"/><path d="M10 2h4m-2 0v4m6 2 2-2m-8 8 3-4"/></symbol>
+<symbol id="mail" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="m3 7 9 7 9-7"/></symbol>
+<symbol id="search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
+<symbol id="camera" viewBox="0 0 24 24"><path d="M4 7h3l2-3h6l2 3h3q2 0 2 2v9q0 2-2 2H4q-2 0-2-2V9q0-2 2-2Z"/><circle cx="12" cy="13" r="4"/></symbol>
+<symbol id="photo" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="m4 18 5-6 4 4 3-3 5 5"/><circle cx="15" cy="8" r="2"/></symbol>
+<symbol id="chat" viewBox="0 0 24 24"><path d="M20 16q3-6-1-10T8 4 3 13l2 4-1 4 5-2q6 2 11-3Z"/><path d="M8 10h8m-8 4h5"/></symbol>
+<symbol id="tune" viewBox="0 0 24 24"><path d="M3 7h4m6 0h8M3 17h9m6 0h3"/><circle cx="10" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></symbol>
+<symbol id="phone" viewBox="0 0 24 24"><path d="M6 3H4c-2 0-1 7 4 12s12 7 13 4v-3l-5-3-3 2-4-4 2-3-3-5Z" fill="currentColor"/></symbol>
+<symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></symbol>
+<symbol id="mini" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="4"/><rect x="7" y="5" width="10" height="8" rx="2"/><path d="M11 18h2"/></symbol>
+</defs>
+</svg>
+<header class="shell" id="top">
+  <a href="#top" class="brand"><img src="mark.svg" width="35" height="35" alt="">KOGG-OS</a>
+  <nav aria-label="Main"><a href="#mini-screen">Mini screen</a><a href="#features">Features</a><a href="#setup">Setup</a></nav>
+  <a class="repo" href="https://github.com/ukeme02/kogg-os"><svg><use href="#github"/></svg>GitHub<svg class="out"><use href="#arrow"/></svg></a>
+</header>
+<main>
+<section class="hero shell">
+  <div class="copy">
+    <div class="eyebrow"><i></i> Android launcher <span>/</span> v1.2.1</div>
+    <h1>One phone.<br><em>Both sides.</em></h1>
+    <p>KOGG-OS connects Home to the mini screen on your HONOR Play20C. Check a message, change the music or start a timer without turning your phone over.</p>
+    <div class="actions"><a class="primary" href="#mini-screen">Try the mini screen <svg><use href="#arrow"/></svg></a><a class="plain" href="#setup">Get started <svg><use href="#arrow"/></svg></a></div>
+  </div>
+  <div class="art" aria-hidden="true">
+    <div class="wash"></div>
+    <div class="handsets">
+      <div class="phone rear">
+        <div class="island"><div class="lenses"><i></i><i></i></div><div class="tiny"><span class="shortdate">TUE 15 DEC</span><b class="time">09:41</b><small>● &nbsp; ● &nbsp; ● &nbsp; ●</small></div><i class="flash"></i></div>
+        <div class="backmark"><img src="mark.svg" alt="">KOGG-OS</div>
+      </div>
+      <div class="phone front"><div class="screen">
+        <div class="topline"><strong>▂▄▆</strong><i></i><b>••• ▰</b></div>
+        <div class="date">Tuesday, 15 December</div><div class="time">09:41</div>
+        <div class="shortcut"><div class="gauge">86</div><div>Mini screen<small>Clock · Live</small></div><svg><use href="#clock"/></svg><svg><use href="#alerts"/></svg><svg><use href="#music"/></svg><svg><use href="#tools"/></svg></div>
+        <div class="icons" data-icons="mini,tune,photo,globe,chat,mail,music,clock"></div>
+        <div class="search"><svg><use href="#search"/></svg>Search</div>
+        <div class="dock icons" data-icons="phone,chat,globe,camera"></div><div class="gesture"></div>
+      </div></div>
+    </div>
+  </div>
+</section>
+<section class="demo shell" id="mini-screen">
+  <div class="demo-text">
+    <div class="eyebrow">Mini screen <span>/</span> Interactive preview</div>
+    <h2>Give the back <br>a little more to do.</h2>
+    <div class="modes" role="group" aria-label="Mini screen demo">
+      <button data-mode="clock" aria-pressed="true"><svg><use href="#clock"/></svg>Clock</button>
+      <button data-mode="alerts" aria-pressed="false"><svg><use href="#alerts"/></svg>Alerts</button>
+      <button data-mode="music" aria-pressed="false"><svg><use href="#music"/></svg>Music</button>
+      <button data-mode="tools" aria-pressed="false"><svg><use href="#tools"/></svg>Tools</button>
+    </div>
+    <p id="explain" aria-live="polite">See your local time on the mini screen. Tap the clock to switch between digital, stacked and analog faces.</p>
+  </div>
+  <div class="stage">
+    <div class="module">
+      <div class="lenses" aria-hidden="true"><i></i><i></i></div>
+      <div id="display" role="group" aria-label="Simulated rear screen">
+        <button id="face" aria-label="Change clock face"><span class="shortdate">TUE 15 DEC</span><b class="time">09:41</b><span class="dial" hidden><i></i><i></i></span><small class="day">Tuesday</small></button>
+        <button id="message" hidden><small>Messages</small><strong>Amara</strong><span>Tap for a preview</span></button>
+        <div id="player" hidden><div class="wave" aria-hidden="true"></div><strong>Music</strong><div><button id="prev" aria-label="Previous sample track">◀◀</button><button id="play" aria-label="Toggle sample playback">▶</button><button id="next" aria-label="Next sample track">▶▶</button></div></div>
+        <div id="timer" hidden><small>Timer</small><strong>05:00</strong><div><button id="reset">Reset</button><button id="start">Start</button></div></div>
+        <div id="dots" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      </div>
+    </div>
+    <p>Simulated controls · Sample content only</p>
+  </div>
+</section>
+<section class="shell features" id="features">
+  <div class="eyebrow">KOGG-OS <span>/</span> Features</div>
+  <h2>Set it up your way.</h2>
+  <div class="columns">
+    <article><svg><use href="#tune"/></svg><h3>Make it yours</h3><p>Pick a clock preset, background and accent. Use Nunito Sans Expanded on both displays or choose another font. Pin your favourite apps to Home.</p></article>
+    <article><svg><use href="#alerts"/></svg><h3>Read and reply</h3><p>With notification access on, tap a message to preview it while unlocked. Dictate a reply on supported apps and review it on the front before sending.</p></article>
+    <article><svg><use href="#mini"/></svg><h3>Stay in control</h3><p>Choose the first rear page, rotate the display and turn pop-ups on or off. Return to HONOR’s panel with a long press on the back.</p></article>
+  </div>
+</section>
+<section class="shell setup" id="setup">
+  <div><div class="eyebrow">Get started <span>/</span> Android</div><h2>Bring it Home.</h2>
+    <p>Built for the HONOR Play20C. The public project includes the Android source and build instructions.</p>
+    <a class="primary" href="https://github.com/ukeme02/kogg-os#readme"><svg><use href="#github"/></svg>View on GitHub</a>
+  </div>
+  <div class="questions">
+    <details open><summary>How do I start?</summary><p>Build the app using the instructions on GitHub. After installing, open KOGG-OS, try it, then choose it under Android Settings → Apps → Default apps → Home app. Tap Mini screen on Home to set up the back.</p></details>
+    <details><summary>Does it replace Android?</summary><p>KOGG-OS replaces the Home experience and adds a rear display panel. HONOR still manages Android, the lock screen, camera hardware, wake gestures and system updates. Choose your previous Home app at any time to switch back.</p></details>
+    <details><summary>Are notifications private?</summary><p>Access is optional. The launcher hides message text when locked and saves no message history. Your Android speech provider may process audio online when you dictate a reply. This demo uses fictional content.</p></details>
+    <details><summary>How do updates work?</summary><p>In Control centre, choose KOGG-OS updates to check a newer local APK signed with the same key. Android confirms installation. There are no automatic downloads.</p></details>
+  </div>
+</section>
+</main>
+<footer class="shell"><a href="#top" class="brand"><img src="mark.svg" width="29" height="29" alt="">KOGG-OS</a><span>Independent project for HONOR Play20C</span><a href="https://github.com/ukeme02/kogg-os/issues">Report an issue ↗</a></footer>
+</body>
+</html>

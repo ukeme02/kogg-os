@@ -1,0 +1,30 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'dev.rearclock.play20c'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'dev.rearclock.play20c'
+        minSdk 26
+        targetSdk 35
+        versionCode 6
+        versionName '1.2.1'
+    }
+    sourceSets {
+        main {
+            manifest.srcFile 'AndroidManifest.xml'
+            java.srcDirs = ['src']
+            res.srcDirs = ['res']
+            assets.srcDirs = ['assets']
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+    buildTypes {
+        debug { applicationIdSuffix '.debug' }
+    }
+}
