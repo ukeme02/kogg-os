@@ -45,16 +45,21 @@ hw.ramSize=3072
 showDeviceFrame=no
 EOF
 adb start-server
+render=(-gpu swiftshader)
+if [[ "$api" == 37 ]]; then
+  # Use the SDK's OpenGL software path for this headless guest.
+  render+=(-feature -Vulkan)
+fi
 boot_guest() {
 emulator -avd "$name" -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot \
-  -no-metrics -gpu swiftshader -accel on -cores 2 -memory 3072 -camera-back none -camera-front none \
+  -no-metrics "${render[@]}" -accel on -cores 2 -memory 3072 -camera-back none -camera-front none \
   > "$RUNNER_TEMP/emulator.log" 2>&1 &
 pid=$!
 cleanup() {
   status=$?
   if (( status != 0 )); then
     grep -E 'ERROR|FATAL|Boot completed' "$RUNNER_TEMP/emulator.log" | tail -n 10 || true
-    guest logcat -d -b crash -t 15 2>/dev/null | cut -c1-170 || true
+    guest logcat -d -b crash 2>/dev/null | grep -E 'Cmdline:|Abort message:|FATAL EXCEPTION|Fatal signal|Process:|#0[0-4] pc' | cut -c1-205 | tail -20 || true
   fi
   kill "$pid" 2>/dev/null || true
 }
@@ -71,6 +76,14 @@ done
 report "Android $(shell getprop ro.build.version.release) API $api booted on $name, x86_64"
 shell input keyevent KEYCODE_WAKEUP
 shell wm dismiss-keyguard
+server=$(shell pidof system_server)
+[[ -n "$server" ]]
+}
+check_server() {
+  if [[ "$(shell pidof system_server)" != "$server" ]]; then
+    report "FAIL Android system service restarted unexpectedly"
+    exit 1
+  fi
 }
 boot_guest
 shell wm size 720x1576
@@ -145,6 +158,7 @@ report "Android reported a KOGG presentation window"
 }
 image dual-display
 if ! check_rear; then report "FAIL initial presentation"; failures=1; fi
+check_server
 # Power off and boot the same userdata with snapshots disabled. Do not set
 # Home or configure either display a second time.
 inspect_state() {
@@ -194,5 +208,6 @@ for tile in PanelTile InboxTile RearTile; do
   fi
 done
 if ! check_rear; then report "FAIL presentation after cold boot"; failures=1; fi
+check_server
 cat lab-results/report.txt >> "$GITHUB_STEP_SUMMARY"
 exit "$failures"
