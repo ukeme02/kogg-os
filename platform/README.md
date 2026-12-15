@@ -4,6 +4,8 @@
 
 This is a source target for a virtual Android phone. The project has passed component checks. A complete system build and first boot are still pending. No physical handset image or production OTA is available. Never flash these outputs to an HONOR phone.
 
+For an app test on a prebuilt Android 16 or 17 image, use the [Android emulator lab](avd/README.md). It runs independently of the Cuttlefish build.
+
 ## What changes inside Android
 
 | Component | Product change | What still needs a running guest |
@@ -71,7 +73,7 @@ python3 -B -m unittest discover -s platform/tests -v
 python3 -B platform/verify_upstream.py
 ```
 
-The tests use synthetic source trees, fake ADB replies and in-memory OTA examples. Set `KOGG_MERGED_MANIFEST` to a merged app manifest in text XML format to also verify Android's manifest merger output. The second command downloads five pinned source files from Google, verifies their hashes and tests staging in a temporary directory. Neither command needs cloud compute. The guest verifier is the only script that calls ADB. It requires an explicit serial and rejects nonmatching targets before making a change.
+The tests use synthetic source trees, fake ADB replies and in-memory OTA examples. Set `KOGG_MERGED_MANIFEST` to a merged app manifest in text XML format to also verify Android's manifest merger output. The second command downloads five pinned source files from Google, verifies their hashes and tests staging in a temporary directory. Neither command needs cloud compute. The Cuttlefish guest verifier requires an explicit ADB serial and rejects nonmatching targets before making a change. The separate emulator lab only targets its own named virtual phone on a disposable runner.
 
 ## Physical device milestones
 
