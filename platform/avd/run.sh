@@ -188,21 +188,54 @@ else
   failures=1
 fi
 home
-shell settings put global overlay_display_devices '296x240/213,secure,own_content_only'
-sleep 4
+# Verify the actual presentation owner, display ID and drawn surface. Android
+# tears down overlay windows asynchronously, so require two matching samples.
 check_rear() {
-shell cmd display get-displays | grep -E 'Display id [0-9]+:' | cut -c1-280
-shell cmd display get-displays | grep 'FLAG_PRESENTATION' | grep -E 'width=296, height=240|real 296 x 240' | cut -c1-160 || return 1
-report "Secondary 296x240 Android presentation display detected"
-shell dumpsys window windows | awk -v app="$package" '
-  /Window #[0-9]+ Window\{/ { own = index($0, app "}") > 0 }
-  own && /ty=PRESENTATION/ { print $0; found=1 }
-  END { exit !found }
-' || return 1
-report "Android reported a KOGG presentation window"
+  local expected=$1 result="" previous="" attempt
+  for attempt in {1..15}; do
+    shell cmd display get-displays > "$RUNNER_TEMP/displays.txt" || return 1
+    shell dumpsys window windows > "$RUNNER_TEMP/windows.txt" || return 1
+    if result=$(python3 -B platform/avd/check_rear.py "$expected" \
+        "$RUNNER_TEMP/displays.txt" "$RUNNER_TEMP/windows.txt" 2>&1); then
+      if [[ -n "$result" && "$result" == "$previous" ]]; then
+        check_server
+        report "$result"
+        return 0
+      fi
+      previous=$result
+    else
+      previous=""
+    fi
+    sleep 1
+  done
+  echo "$result" >&2
+  grep -E 'Display id [0-9]+:' "$RUNNER_TEMP/displays.txt" | cut -c1-300 || true
+  return 1
 }
+overlay() {
+  if [[ "$1" == off ]]; then
+    shell settings delete global overlay_display_devices
+  else
+    shell settings put global overlay_display_devices "$1/213,secure,own_content_only"
+  fi
+  if ! check_rear "$1"; then report "FAIL display transition to $1"; failures=1; fi
+}
+clock_studio() {
+  python3 -B platform/avd/check_clock.py "$serial" "$1"
+  check_server
+  report "Clock Studio verified Stacked ($1)"
+  image "stacked-$1"
+  home
+}
+python3 -B -m unittest discover -s platform/avd -p 'test_*.py'
+overlay 296x240
 image dual-display
-if ! check_rear; then report "FAIL initial presentation"; failures=1; fi
+clock_studio select
+overlay off
+overlay 800x600
+overlay 240x296
+image portrait
+overlay 296x240
 check_server
 # Power off and boot the same userdata with snapshots disabled. Do not set
 # Home or configure either display a second time.
@@ -252,7 +285,8 @@ for tile in PanelTile InboxTile RearTile; do
     failures=1
   fi
 done
-if ! check_rear; then report "FAIL presentation after cold boot"; failures=1; fi
+if ! check_rear 296x240; then report "FAIL presentation after cold boot"; failures=1; fi
+clock_studio restored
 if [[ "$KOGG_VARIANT" == product-app ]]; then product_settings; fi
 check_server
 cat lab-results/report.txt >> "$GITHUB_STEP_SUMMARY"

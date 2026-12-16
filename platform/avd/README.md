@@ -23,10 +23,11 @@ The workflow is manual and limited to a public repository on a standard GitHub-h
 
 | Test | Evidence |
 | --- | --- |
-| Boot and Home | Android reports API 36, the expected emulator name, an x86_64 guest, the KOGG Home role and a resumed Home activity. |
+| Boot and Home | Android reports API 36 or 37, the expected emulator name, an x86_64 guest, the KOGG Home role and a resumed Home activity. |
 | Settings | Android's notification settings action opens the KOGG preferences activity. |
 | Controls and inbox | The test opens each tile from Android Settings and looks for the corresponding KOGG view. Inbox checks run without granting notification access. |
-| Mini screen | Android reports a presentation display of the expected size and a presentation window owned by KOGG. Protected content can appear as a black rectangle in screenshots. |
+| Clock Studio | On the disposable emulator, select Analog, return to Stacked and change the rotation from 90° to 180°. Check the selected face, summary and rotation again after a cold boot. The 180° value is a test marker. |
+| Mini screen | Remove the simulated rear display, attach an unrelated 800 × 600 display, then reconnect the rear screen at 240 × 296 and 296 × 240. Expect no KOGG presentation while disconnected or on the unrelated screen. For each rear size require exactly one drawn KOGG window on the correct display. Protected content may appear black in screenshots. |
 | Restart | The lab reuses the [emulator's data disk](https://developer.android.com/studio/run/emulator-commandline) after shutdown with snapshots disabled. It checks Home, the tiles and the secondary window before opening any app or reapplying settings. |
 
 The lab uses standard Android. The [KOGG Cuttlefish product](../README.md) also includes framework fonts, SystemUI resources and OTA checks that require a full source build. A virtual pass cannot establish Play20C bootloader eligibility, driver compatibility, camera quality, touch rotation, wake gestures or physical device recovery. Never install the emulator image on a phone.
