@@ -221,9 +221,13 @@ overlay() {
   if ! check_rear "$1"; then report "FAIL display transition to $1"; failures=1; fi
 }
 clock_studio() {
-  python3 -B platform/avd/check_clock.py "$serial" "$1"
+  if python3 -B platform/avd/check_clock.py "$serial" "$1"; then
+    report "Clock Studio verified Stacked ($1)"
+  else
+    report "FAIL Clock Studio ($1)"
+    failures=1
+  fi
   check_server
-  report "Clock Studio verified Stacked ($1)"
   image "stacked-$1"
   home
 }

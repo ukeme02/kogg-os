@@ -16,11 +16,17 @@ def shell(*args):
 
 
 def studio():
-    shell("uiautomator", "dump", "--compressed", "/data/local/tmp/kogg-clock.xml")
-    tree = ET.fromstring(shell("cat", "/data/local/tmp/kogg-clock.xml"))
+    path = "/data/local/tmp/kogg-clock.xml"
+    shell("rm", "-f", path)
+    shell("uiautomator", "dump", "--compressed", path)
+    tree = ET.fromstring(shell("cat", path))
     nodes = [n for n in tree.iter("node") if n.get("package") == APP]
     if not any(n.get("text") == "Clock Studio" for n in nodes):
         raise RuntimeError("Clock Studio is not in the foreground")
+    for node in nodes:
+        description = node.get("content-desc", "")
+        if description.startswith("Rotate clock"):
+            print(description, node.get("bounds"), flush=True)
     return nodes
 
 
@@ -38,7 +44,8 @@ def select(nodes, title):
     x1, y1, x2, y2 = map(int, re.findall(r"-?\d+", bounds))
     if not (0 <= x1 < x2 <= 720 and 0 <= y1 < y2 <= 1576):
         raise RuntimeError(f"Unexpected bounds for {title}")
-    shell("input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
+    print("Clock Studio tap", title, bounds, flush=True)
+    shell("input", "-d", "0", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
     return studio()
 
 
@@ -67,4 +74,12 @@ if __name__ == "__main__":
         # distinguish retained preferences from an empty preferences file.
         layout = select(layout, "Rotate clock by 90 degrees. Current setting 90 degrees")
         check(layout, "Stacked")
-    button(layout, "Rotate clock by 90 degrees. Current setting 180 degrees")
+    # Preview size and labels change on the next layout pass. Read fresh
+    # snapshots before concluding that a tap failed. Never tap Rotate twice.
+    expected = "Rotate clock by 90 degrees. Current setting 180 degrees"
+    for attempt in range(3):
+        if any(n.get("content-desc") == expected for n in layout):
+            break
+        layout = studio()
+    check(layout, "Stacked")
+    button(layout, expected)
