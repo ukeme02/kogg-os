@@ -10,6 +10,8 @@ on:
           - inspect
           - inspect17
           - inspect16qpr
+          - inspect17aosp
+          - inspect17vanilla
           - profile
           - build
 

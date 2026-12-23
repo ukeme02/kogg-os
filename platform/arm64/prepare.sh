@@ -9,6 +9,13 @@ xz="$image.xz"
 url=https://github.com/TrebleDroid/treble_experimentations/releases/download/ci-20250617/system-td-arm64-vanilla.img.xz
 checksum=d06c66e45c6d1e8d61b45d1261a65cb7ccf2e7946739602011e500a12ae55ad6
 case "${BASE_TASK:-inspect}" in
+  inspect17aosp)
+    url=https://downloads.sourceforge.net/project/andyyan-gsi/aosp-pure-userdebug/CP4A.261205.010-gsi_arm64-cp4a-userdebug.img.gz
+    xz="$image.gz"
+    checksum=98fd6fea3a357da0249673ba230c17e6afa27cb733780466062fc7608ab848b9 ;;
+  inspect17vanilla)
+    url=https://github.com/Mooments1/LineageOS_Trebledroid/releases/download/LineageOS_24.0-20261217/lineage-24.0-20261217-UNOFFICIAL-arm64_bvN4.img.xz
+    checksum=be2c31268f39e05d37dab2b5435ac9dcdd96812681a318002cff4eb83236c4d4 ;;
   inspect17)
     url=https://github.com/eyzner/LineageOS-GSI/releases/download/lineage-24.0-20261210/lineage-24.0-20261210-UNOFFICIAL-EXT4-arm64_buN4.img.xz
     checksum=ba4dceea7c5275c2bb3769bb171f6c3a5df676f22de19a9c0a75bc14b168b02b ;;
@@ -18,7 +25,10 @@ case "${BASE_TASK:-inspect}" in
 esac
 curl --proto '=https' --proto-redir '=https' --fail -LsS --retry 4 -o "$xz" "$url"
 echo "$checksum  $xz" | sha256sum -c
-xz -d "$xz"
+case "$xz" in
+  *.gz) gzip -d "$xz" ;;
+  *) xz -d "$xz" ;;
+esac
 dump() { debugfs -R "$*" "$image" 2>/dev/null; }
 {
   file "$image"
