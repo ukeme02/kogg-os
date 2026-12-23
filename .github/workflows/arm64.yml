@@ -43,11 +43,26 @@ jobs:
         env:
           KOGG_HOST: ${{ runner.environment }}
         run: bash platform/arm64/prepare.sh
+      - name: Build and verify the ARM64 development filesystem
+        if: inputs.task == 'build'
+        env:
+          KOGG_HOST: ${{ runner.environment }}
+        run: bash platform/arm64/build.sh
       - name: Save public base metadata for local compatibility comparison
-        if: inputs.task != 'profile'
+        if: always() && inputs.task != 'profile'
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: arm64-report
           path: arm64-results
+          retention-days: 7
+          if-no-files-found: error
+      - name: Save the changes only, excluding private signing material
+        if: success() && inputs.task == 'build'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: arm64-dev-delta
+          path: |
+            arm64-delta/manifest.json
+            arm64-delta/system.delta.gz
           retention-days: 7
           if-no-files-found: error
