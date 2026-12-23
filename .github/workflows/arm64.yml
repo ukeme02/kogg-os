@@ -8,6 +8,7 @@ on:
         default: inspect
         options:
           - inspect
+          - profile
           - build
 
 permissions:
@@ -24,11 +25,26 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
+      - name: Cross-compile the read-only ARM64 hardware check
+        if: inputs.task != 'inspect'
+        env:
+          KOGG_HOST: ${{ runner.environment }}
+        run: bash platform/arm64/native.sh
+      - name: Save the isolated native check before any third-party image processing
+        if: inputs.task != 'inspect'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: arm64-native
+          path: arm64-native
+          if-no-files-found: error
+          retention-days: 7
       - name: Inspect Android 16 ARM64 Treble base offline
+        if: inputs.task != 'profile'
         env:
           KOGG_HOST: ${{ runner.environment }}
         run: bash platform/arm64/prepare.sh
       - name: Save public base metadata for local compatibility comparison
+        if: inputs.task != 'profile'
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: arm64-report
