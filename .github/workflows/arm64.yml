@@ -8,6 +8,8 @@ on:
         default: inspect
         options:
           - inspect
+          - inspect17
+          - inspect16qpr
           - profile
           - build
 
@@ -26,22 +28,23 @@ jobs:
         with:
           persist-credentials: false
       - name: Cross-compile the read-only ARM64 hardware check
-        if: inputs.task != 'inspect'
+        if: inputs.task == 'build' || inputs.task == 'profile'
         env:
           KOGG_HOST: ${{ runner.environment }}
         run: bash platform/arm64/native.sh
       - name: Save the isolated native check before any third-party image processing
-        if: inputs.task != 'inspect'
+        if: inputs.task == 'build' || inputs.task == 'profile'
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: arm64-native
           path: arm64-native
           if-no-files-found: error
           retention-days: 7
-      - name: Inspect Android 16 ARM64 Treble base offline
+      - name: Inspect Android ARM64 Treble base offline
         if: inputs.task != 'profile'
         env:
           KOGG_HOST: ${{ runner.environment }}
+          BASE_TASK: ${{ inputs.task }}
         run: bash platform/arm64/prepare.sh
       - name: Build and verify the ARM64 development filesystem
         if: inputs.task == 'build'

@@ -7,8 +7,17 @@ root="$RUNNER_TEMP"
 image="$root/base.img"
 xz="$image.xz"
 url=https://github.com/TrebleDroid/treble_experimentations/releases/download/ci-20250617/system-td-arm64-vanilla.img.xz
+checksum=d06c66e45c6d1e8d61b45d1261a65cb7ccf2e7946739602011e500a12ae55ad6
+case "${BASE_TASK:-inspect}" in
+  inspect17)
+    url=https://github.com/eyzner/LineageOS-GSI/releases/download/lineage-24.0-20261210/lineage-24.0-20261210-UNOFFICIAL-EXT4-arm64_buN4.img.xz
+    checksum=ba4dceea7c5275c2bb3769bb171f6c3a5df676f22de19a9c0a75bc14b168b02b ;;
+  inspect16qpr)
+    url=https://github.com/kkhunter2/lineage_gsi/releases/download/v2026.12.14-lineage23.2/lineage-23.2-20261214-UNOFFICIAL-arm64_bgN4.img.xz
+    checksum=9c6d2c18bf11409d2440fb79f79b118d21ac7c66c8b2cb0bad5a2c09c20120b5 ;;
+esac
 curl --proto '=https' --proto-redir '=https' --fail -LsS --retry 4 -o "$xz" "$url"
-echo "d06c66e45c6d1e8d61b45d1261a65cb7ccf2e7946739602011e500a12ae55ad6  $xz" | sha256sum -c
+echo "$checksum  $xz" | sha256sum -c
 xz -d "$xz"
 dump() { debugfs -R "$*" "$image" 2>/dev/null; }
 {
@@ -30,6 +39,14 @@ dump() { debugfs -R "$*" "$image" 2>/dev/null; }
     dump "ea_list $p"
   done
   dump "ls -p /system/apex" | grep vndk || true
+  dump "ls -p /system/system_ext/apex" | grep vndk || true
+  dump "cat /system/product/etc/fonts_customization.xml" | head -c 800 || true
+  dump "ls -p /system/product/overlay/config" | head -c 300 || true
+  for path in /system/product/media/bootanimation.zip /system/product/etc/fonts_customization.xml /system/product/overlay/config/config.xml; do
+    echo "$path"
+    dump "stat $path" | head -3
+  done
+  tail -c 65536 "$image" | strings | grep -iE 'com.android.build.system|avbtool|2026-' |cut -c1-140 || true
   tail -c 64 "$image" | od -An -tx1
 } | tee arm64-results/base.txt
 dump "dump /system/etc/vintf/compatibility_matrix.7.xml arm64-results/compatibility_matrix.7.xml"
