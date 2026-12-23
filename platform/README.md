@@ -1,6 +1,6 @@
 # KOGG-OS Cuttlefish source target
 
-For ARM64 see the [offline Android 16 partition](arm64/README.md) or the [source-based generic ARM64 target](arm64_source/README.md). Neither is a tested Play20C firmware release.
+For ARM64 see the [offline Android 17 partition](arm64/README.md) or the [source-based Android 16 target](arm64_source/README.md). Neither is a tested Play20C firmware release.
 
 For the **boot-tested Android 16 development image**, see the [x86_64 emulator product](image/README.md). It uses a prebuilt AOSP base. This page covers the separate source build.
 

@@ -6,7 +6,7 @@ The **HONOR Play20C** release is an Android launcher and mini screen companion. 
 
 ## Android platform development
 
-**[KOGG-OS 0.2-dev ARM64](platform/arm64/README.md)** is an offline Android 16 Treble system partition. The [image build and signature checks](https://github.com/ukeme02/kogg-os/actions/runs/51350115077) passed. One native diagnostic from the image ran on a Play20C under its original Android installation. The ARM64 OS has not booted. The experimental base predates the phone's security patch and the device has no verified way to accept the development signature. Do not flash this build or load it through DSU.
+**[KOGG-OS 0.3-dev ARM64](platform/arm64/README.md)** is an Android 17 system partition using the December 5, 2026 platform patch. The [build, signature checks and byte-for-byte reconstruction](https://github.com/ukeme02/kogg-os/actions/runs/51356211351) passed. The ARM64 operating system has not booted on a Play20C. Its locked bootloader has no verified way to accept the development signature. Do not flash this build or load it through DSU.
 
 The separate [AOSP ARM64 source target](platform/arm64_source/README.md) has passed staging checks only. Full compilation, boot, recovery and hardware validation are pending.
 
