@@ -8,10 +8,6 @@ on:
         default: inspect
         options:
           - inspect
-          - inspect17
-          - inspect16qpr
-          - inspect17aosp
-          - inspect17vanilla
           - profile
           - build
 
@@ -46,9 +42,8 @@ jobs:
         if: inputs.task != 'profile'
         env:
           KOGG_HOST: ${{ runner.environment }}
-          BASE_TASK: ${{ inputs.task }}
         run: bash platform/arm64/prepare.sh
-      - name: Build and verify the ARM64 development filesystem
+      - name: Build and verify the Android 17 ARM64 development filesystem
         if: inputs.task == 'build'
         env:
           KOGG_HOST: ${{ runner.environment }}

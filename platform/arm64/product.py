@@ -12,16 +12,37 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "platform/sign_virtual"))
 from sign import tools, require, signed_metadata
 
-BASE_SHA = "a0704a7909328cc077f314f25ed47c5ce02b4a095cc932dd36060e4a90d333a8"
-PROFILE_SHA = "64dc9db7a50c8379934c3890c6f09a54d400ab3a578e7b73cda556f8f297796b"
-FILESYSTEM_SIZE = 2176430080
-PARTITION_SIZE = 2120 * (1 << 20)
+BASE_SHA = "b030b1690e889ff3423c938ad909da029d5596b4334839c3cc86a889620a9019"
+INPUT_SIZE = 1996521472
+FILESYSTEM_SIZE = 1936 * (1 << 20)
+PARTITION_SIZE = 1984 * (1 << 20)
+SPL = "2026-12-05"
+BUILD_ID = "CP4A.261205.010"
 PRODUCT = "/system/product"
 
 
 def digest(src):
     with src.open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def check_release(prop_file):
+    props = prop_file.splitlines()
+    for key, value in {"ro.build.id": BUILD_ID, "ro.build.version.sdk": "37",
+                       "ro.build.version.release": "17",
+                       "ro.build.version.security_patch": SPL}.items():
+        matches = [line for line in props if line.startswith(key + "=")]
+        require(matches == [key + "=" + value], "Unexpected source property " + key)
+
+
+def check_descriptors(avb, descriptors):
+    props = [(d.key, d.value.decode()) for d in descriptors if isinstance(d, avb.AvbPropertyDescriptor)]
+    for key, value in {"com.android.build.system.os_version": "17",
+                       "com.android.build.system.security_patch": SPL}.items():
+        require([v for k, v in props if k == key] == [value], "Unexpected AVB property " + key)
+    require(any(k == "com.android.build.system.fingerprint" and BUILD_ID in v for k, v in props),
+            "Missing original build fingerprint")
+    return sorted(props)
 
 
 def customize(work, image, commit):
@@ -44,7 +65,7 @@ def customize(work, image, commit):
         fs(f"ea_set -f {context} {path} security.selinux", True)
         require("u:object_r:system_file:s0" in fs(f"ea_list {path}"), "Missing context " + str(path))
 
-    def install(src, relative, *, replace=False, executable=False):
+    def install(src, relative, *, replace=False):
         require(src.is_file() and not src.is_symlink(), "Missing input " + str(src))
         path = PRODUCT + "/" + relative
         for parent in reversed(Path(path).parents):
@@ -55,7 +76,7 @@ def customize(work, image, commit):
             require(replace, "Conflicting product file " + path)
             fs(f"rm {path}", True)
         fs(f"write {src} {path}", True)
-        label(path, "0100755" if executable else "0100644")
+        label(path, "0100600" if relative == "etc/build.prop" else "0100644")
         copy = work / "checkfile"
         fs(f"dump {path} {copy}")
         require(digest(copy) == digest(src), "Content differs " + path)
@@ -63,9 +84,10 @@ def customize(work, image, commit):
         copy.unlink()
 
     sysprops = fs("cat /system/build.prop")
-    for expected in ("ro.build.version.sdk=36", "ro.system.product.cpu.abilist64=arm64-v8a",
-                     "ro.build.version.security_patch=2025-06-05"):
-        require(expected in sysprops.splitlines(), "Unexpected " + expected)
+    check_release(sysprops)
+    require("ro.system.product.cpu.abilist64=arm64-v8a" in sysprops.splitlines(), "Unexpected ABI")
+    require(exists("/system/system_ext/apex/com.android.vndk.v33.apex")
+            or exists("/system/apex/com.android.vndk.v33.apex"), "Missing VNDK 33")
     for folder in ["/system/apex", "/system/system_ext/apex", "/system/product/apex",
                    "/system/lib64", "/system/product/overlay/config"]:
         matches = [s for s in fs("ls -p " + folder).splitlines() if "vndk" in s or "config.xml" in s]
@@ -83,7 +105,7 @@ def customize(work, image, commit):
         prop = "ro.product.product." + k
         props, count = re.subn(r"(?m)^" + re.escape(prop) + r"=.*$", prop + "=" + v, props)
         require(count == 1, "Missing product property " + prop)
-    props += "\nro.product.kogg.version=0.2-dev\n"
+    props += "\nro.product.kogg.version=0.3-dev\n"
     (work / "build.prop").write_text(props)
     install(work / "build.prop", "etc/build.prop", replace=True)
     install(work / "KoggHome.apk", "app/KoggHome/KoggHome.apk")
@@ -93,13 +115,13 @@ def customize(work, image, commit):
     install(ROOT / "platform/product/fonts_customization.xml", "etc/fonts_customization.xml")
     for name in ("KoggFramework", "KoggSystemUI"):
         install(work / (name + ".apk"), f"overlay/{name}.apk")
-    probe = ROOT / "arm64-native/kogg-profile"
-    require(digest(probe) == PROFILE_SHA, "Native check differs from the tested Android binary")
-    install(probe, "bin/kogg-profile", executable=True)
-    release = ("KOGG-OS 0.2-dev\nARM64 Android 16 Treble development system only\n" + commit +
-               "\nBase TrebleDroid ci-20250617\nPatch level 2025-06-05\nNot approved for handset deployment\n")
+    # kogg-profile checks the original Android 16 host. Keep it separate from API 37.
+    release = ("KOGG-OS 0.3-dev\nARM64 Android 17 development system only\n" + commit +
+               f"\nAOSP android-17.0.0_r2 {BUILD_ID}\nPatch level {SPL}\nNo approved handset deployment\n")
     (work / "kogg-release").write_text(release)
     install(work / "kogg-release", "etc/kogg-release")
+    require(sysprops == fs("cat /system/build.prop"), "Original platform properties changed")
+    print("Unchanged Android 17 system build properties", BUILD_ID, SPL)
     fs("dump /system/etc/vintf/compatibility_matrix.7.xml " + str(work / "post-matrix.xml"))
     require(digest(work / "post-matrix.xml") == digest(ROOT / "arm64-results/compatibility_matrix.7.xml"),
             "Framework matrix changed")
@@ -121,8 +143,9 @@ def build(work, stage, commit):
     print(run("verify_image", "--image", original))
     handle = avb.ImageHandler(str(original), read_only=True)
     footer, header, descriptors, _ = avb.Avb()._parse_image(handle)
-    require(footer and footer.original_image_size == FILESYSTEM_SIZE and header.flags == 0,
+    require(footer and footer.original_image_size == INPUT_SIZE and header.flags == 0,
             "Unexpected original AVB parameters")
+    source_properties = check_descriptors(avb, descriptors)
     properties = []
     for d in descriptors:
         if isinstance(d, avb.AvbPropertyDescriptor):
@@ -133,8 +156,12 @@ def build(work, stage, commit):
     target = work / "system.img"
     with original.open("rb") as source, target.open("xb") as dest:
         shutil.copyfileobj(source, dest, length=1 << 20)
-        dest.truncate(FILESYSTEM_SIZE)
+        dest.truncate(INPUT_SIZE)
     subprocess.run(["e2fsck", "-f", "-n", target], check=True)
+    # The upstream filesystem has only 5.8 MiB available. Extend this copy
+    # before installing KOGG and building a fresh integrity tree.
+    subprocess.run(["resize2fs", target, str(FILESYSTEM_SIZE // 4096)], check=True)
+    require(target.stat().st_size == FILESYSTEM_SIZE, "Unexpected filesystem size")
     customize(work, target, commit)
     subprocess.run(["e2fsck", "-f", "-n", target], check=True)
     key = stage / "test.pem"
@@ -148,6 +175,7 @@ def build(work, stage, commit):
     print(run("verify_image", "--image", target, "--key", key))
     key.unlink()
     new_header, new, _ = signed_metadata(avb, target, "SHA256_RSA4096", public)
+    require(check_descriptors(avb, new) == source_properties, "AVB properties changed")
     trees = [item for item in new if isinstance(item, avb.AvbHashtreeDescriptor)]
     require(len(trees) == 1 and trees[0].partition_name == "system" and trees[0].flags == 0
             and trees[0].image_size == FILESYSTEM_SIZE and trees[0].fec_num_roots == 2

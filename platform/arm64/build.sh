@@ -11,4 +11,8 @@ python3 -B -u platform/arm64/product.py "$work" "$GITHUB_SHA" | tee arm64-result
 python3 -B platform/arm64/delta.py pack "$work/base.img" "$work/system.img" arm64-delta
 hash=$(sha256sum "$work/system.img" | cut -d' ' -f1)
 python3 -B platform/arm64/verify_download.py "$work/system.img" --size "$(stat -c %s "$work/system.img")" --sha256 "$hash" | tee arm64-results/check.json
+python3 -B platform/arm64/delta.py apply "$work/base.img.gz" arm64-delta "$work/rebuilt.img.gz"
+python3 -B platform/arm64/verify_download.py "$work/rebuilt.img.gz" --size "$(stat -c %s "$work/system.img")" --sha256 "$hash" | tee arm64-results/reconstruction.json
+gzip -dc "$work/rebuilt.img.gz" | cmp - "$work/system.img"
+echo 'Reconstructed ARM64 partition byte-for-byte matched the signed system.' | tee -a arm64-results/image.txt
 tail -3 arm64-results/image.txt >> "$GITHUB_STEP_SUMMARY"

@@ -68,6 +68,32 @@ class DeltaTests(unittest.TestCase):
         delta.apply(base_xz, self.directory, self.out)
         self.assertEqual(lzma.decompress(self.out.read_bytes()), self.distinct)
 
+    def test_stdin_gzip_to_gzip(self):
+        self.pack()
+        output = self.root / "system.img.gz"
+        subprocess.run([sys.executable, "-B", str(SCRIPT), "apply", "-", self.directory, output],
+                       input=gzip.compress(self.base), check=True, capture_output=True)
+        self.assertEqual(gzip.decompress(output.read_bytes()), self.target)
+
+    def test_magic_and_cross_format_output(self):
+        self.pack()
+        disguised = self.root / "old.img.xz"
+        disguised.write_bytes(gzip.compress(self.base))
+        output = self.root / "unlabelled"
+        delta.apply(disguised, self.directory, output)
+        self.assertEqual(lzma.decompress(output.read_bytes()), self.target)
+        output = self.root / "result.img.gz"
+        delta.apply(io.BytesIO(self.source), self.directory, output)
+        self.assertEqual(gzip.decompress(output.read_bytes()), self.target)
+
+    def test_bad_gzip_or_unknown_format_leaves_no_target(self):
+        self.pack()
+        data = gzip.compress(self.base)
+        for invalid in (b"unknown", b"\x1f\x8b", data[:-1], data[:-8] + bytes(8)):
+            with self.assertRaises((ValueError, EOFError, gzip.BadGzipFile)):
+                delta.apply(io.BytesIO(invalid), self.directory, self.out)
+            self.assertFalse(self.out.exists())
+
     def test_bad_input_and_wrong_checksums_leave_no_output(self):
         metadata = self.pack()
         expected = set(self.root.iterdir())

@@ -5,6 +5,7 @@ compatibility or authorization to boot. No image is mounted or executed.
 """
 
 import argparse
+from contextlib import contextmanager, nullcontext
 import gzip
 import hashlib
 import json
@@ -15,6 +16,7 @@ import re
 import struct
 import sys
 import tempfile
+import zlib
 
 
 BLOCK = 4096
@@ -132,6 +134,47 @@ def rebuild(old, new, gz, meta):
     require(after.hexdigest() == meta["target_sha256"], "Target SHA-256 mismatch")
 
 
+class PrefixedStream:
+    """Replay the signature bytes without seeking on a pipe."""
+
+    def __init__(self, prefix, stream):
+        self.prefix = prefix
+        self.stream = stream
+
+    def read(self, size=-1):
+        if not self.prefix:
+            return self.stream.read(size)
+        count = len(self.prefix) if size < 0 else min(size, len(self.prefix))
+        head, self.prefix = self.prefix[:count], self.prefix[count:]
+        return head + self.stream.read(-1 if size < 0 else size - count)
+
+
+@contextmanager
+def open_base(source):
+    source_context = nullcontext(source) if hasattr(source, "read") else open(source, "rb")
+    with source_context as stream:
+        header = b""
+        while len(header) < 6:
+            part = stream.read(6 - len(header))
+            require(part, "Truncated compressed base header")
+            header += part
+        data = PrefixedStream(header, stream)
+        if header.startswith(b"\x1f\x8b"):
+            reader = gzip.GzipFile(fileobj=data, mode="rb")
+        elif header == b"\xfd7zXZ\x00":
+            reader = lzma.open(data, "rb", format=lzma.FORMAT_XZ)
+        else:
+            raise ValueError("Expected a gzip or XZ base image")
+        with reader:
+            yield reader
+
+
+def open_target(stream, output):
+    if output.suffix.lower() == ".gz":
+        return gzip.GzipFile(filename="", fileobj=stream, mode="wb", mtime=0, compresslevel=1)
+    return lzma.open(stream, "wb", format=lzma.FORMAT_XZ, preset=1)
+
+
 def apply(source, directory, output):
     require(not os.path.lexists(output), "Output already exists")
     meta = manifest(directory)
@@ -144,8 +187,7 @@ def apply(source, directory, output):
         temp = tempfile.NamedTemporaryFile(dir=output.parent, delete=False)
         try:
             with (temp, gzip.GzipFile(fileobj=patch, mode="rb") as gz,
-                  lzma.open(source, "rb", format=lzma.FORMAT_XZ) as old,
-                  lzma.open(temp, "wb", format=lzma.FORMAT_XZ, preset=1) as new):
+                  open_base(source) as old, open_target(temp, output) as new):
                 rebuild(old, new, gz, meta)
             os.link(temp.name, output)
         finally:
@@ -160,10 +202,10 @@ def main():
     create.add_argument("base", type=Path)
     create.add_argument("target", type=Path)
     create.add_argument("directory", type=Path)
-    restore = commands.add_parser("apply", help="Stream an XZ base into a new XZ result")
-    restore.add_argument("base", help="Local .img.xz path or - for stdin")
+    restore = commands.add_parser("apply", help="Reconstruct a compressed image from a gzip or XZ base")
+    restore.add_argument("base", help="Local gzip or XZ path or - for stdin, detected by signature")
     restore.add_argument("directory", type=Path)
-    restore.add_argument("output", type=Path)
+    restore.add_argument("output", type=Path, help="New output path, gzip for .gz and XZ otherwise")
     args = parser.parse_args()
     try:
         if args.cmd == "pack":
@@ -171,7 +213,7 @@ def main():
         else:
             source = sys.stdin.buffer if args.base == "-" else Path(args.base)
             result = apply(source, args.directory, args.output)
-    except (OSError, EOFError, lzma.LZMAError, ValueError) as error:
+    except (OSError, EOFError, lzma.LZMAError, zlib.error, ValueError) as error:
         parser.exit(1, f"Delta error: {error}\n")
     print(json.dumps(result, sort_keys=True))
 
