@@ -1,0 +1,31 @@
+KOGG-OS 0.1-dev • AOSP 16 x86_64 development image • a6650707abce1370e341ee418309bbd5dc4f7edd
+Product filesystem, development signatures and five reassembled partitions verified
+328c180816c231a2f2283bc15debd69130a5048697611d7972455431d8019877  /home/runner/work/_temp/kogg-system.img
+Boot 1: Android 16, KOGG-OS Virtual Phone
+Boot 1: KoggHome is preinstalled under /product/app with Android system status
+[x] dev.kogg.framework
+[x] dev.kogg.systemui
+kogg-nunito-expanded
+22.0dip
+internet,bt,custom(dev.rearclock.play20c/.PanelTile),custom(dev.rearclock.play20c/.RearTile),flashlight,dnd,alarm,airplane,controls,wallet,rotation,battery,cast,screenrecord,mictoggle,cameratoggle,custom(com.android.permissioncontroller/.permission.service.v33.SafetyCenterQsTileService)
+dev.rearclock.play20c/.MainActivity
+dev.rearclock.play20c/.MiniAlertSettings
+Selected KOGG for the emulator Home role during first-run setup
+Mini screen row visible in Android Display settings
+Android Quick Settings opened the KOGG panel
+One drawn KOGG presentation on display 2 at 296x240
+Clock Studio confirmed Stacked with a nondefault rotation (select)
+Boot 2: Android 16, KOGG-OS Virtual Phone
+Boot 2: KoggHome is preinstalled under /product/app with Android system status
+One drawn KOGG presentation on display 2 at 296x240
+[x] dev.kogg.framework
+[x] dev.kogg.systemui
+kogg-nunito-expanded
+22.0dip
+internet,bt,custom(dev.rearclock.play20c/.PanelTile),custom(dev.rearclock.play20c/.RearTile),flashlight,dnd,alarm,airplane,controls,wallet,rotation,battery,cast,screenrecord,mictoggle,cameratoggle,custom(com.android.permissioncontroller/.permission.service.v33.SafetyCenterQsTileService)
+dev.rearclock.play20c/.MainActivity
+dev.rearclock.play20c/.MiniAlertSettings
+Clock Studio confirmed Stacked with a nondefault rotation (restored)
+Mini screen alerts opened notification controls after the second boot
+Mini screen opened the built-in preferences after the second boot
+Two full boots, Home retained and simulated rear window restored. No APK installed during testing.

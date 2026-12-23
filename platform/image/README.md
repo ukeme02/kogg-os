@@ -29,4 +29,10 @@ For a simulated mini screen, install Android SDK platform-tools and append `--se
 
 ## Boot evidence
 
+The [expanded run on 23 December 2026](https://github.com/ukeme02/kogg-os/actions/runs/51345995796) tested disk `328c180816c231a2f2283bc15debd69130a5048697611d7972455431d8019877`. Android displayed the Mini screen row in Settings and opened the KOGG panel from Quick Settings. After a full shutdown the test confirmed the saved clock rotation and opened the mini screen and alert preferences. See the [guest report](boot-0.1/report.txt). The test did not use personal messages, send replies or capture camera images.
+
+| System Quick Settings | Android Display settings | Mini screen preferences |
+| --- | --- | --- |
+| ![KOGG panel and Mini screen tiles](boot-0.1/shade.png) | ![Mini screen in Display settings](boot-0.1/display-more.png) | ![Clock, alerts, music, tools and camera in the guest](boot-0.1/mini-settings.png) |
+
 The [first successful run](https://github.com/ukeme02/kogg-os/actions/runs/51342955331) booted disk `130b3b1408f70fedcccacf442e5803577ebbbf6a22f85a3e84eaaadc19993d48` twice. The product release record matched the commit. Android found KOGG Home under `/product/app` with system status, selected both custom overlays, and used the new Quick Settings layout. The test selected Home on first setup. Home and the simulated rear window returned on the second boot. The protected presentation is black in screenshots. The window check confirms that Android drew a surface, without evaluating the rear screen's pixels or touch input.
