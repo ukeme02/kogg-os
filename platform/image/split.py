@@ -1,7 +1,6 @@
 """Read the exact AOSP API 36 r02 AVD layout. Never accept block devices."""
 import hashlib
 from pathlib import Path
-import shutil
 import struct
 import sys
 

@@ -241,7 +241,7 @@ public final class MainActivity extends Activity {
         speech.setPadding(dp(5),0,dp(5),0);body.addView(speech,layout(FILL,WRAP,10));
         LinearLayout actions=section("Quick access");
         row(actions,"Add Mini screen tile","Start or stop the rear panel",null,()->RearTile.request(this));
-        row(actions,"Add KOGG controls tile","Open the quick panel from other apps",null,()->PanelTile.request(this));
+        row(actions,"Add KOGG panel tile","Open the quick panel from other apps",null,()->PanelTile.request(this));
         row(actions,"Add KOGG inbox tile","Read notifications after unlocking",null,()->InboxTile.request(this));
         row(actions,"HONOR Mini screen settings","Wake gestures and screen timeout",null,()->HomeActivity.honorSettings(this));
         TextView stock=text("Hold the rear screen for a second to return to HONOR’s controls.",13,DIM);

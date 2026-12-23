@@ -43,7 +43,7 @@
         </activity>
         <activity android:name=".RearCameraActivity" android:exported="false" android:excludeFromRecents="true"
             android:label="Rear camera" android:screenOrientation="portrait" android:hardwareAccelerated="true"/>
-        <service android:name=".PanelTile" android:label="KOGG controls" android:icon="@drawable/controls"
+        <service android:name=".PanelTile" android:label="KOGG panel" android:icon="@drawable/controls"
             android:exported="true" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE"/>

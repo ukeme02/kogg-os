@@ -10,6 +10,6 @@ public final class PanelTile extends ShortcutTile {
     }
 
     public static void request(Activity activity) {
-        requestTile(activity, PanelTile.class, "KOGG controls", R.drawable.controls);
+        requestTile(activity, PanelTile.class, "KOGG panel", R.drawable.controls);
     }
 }

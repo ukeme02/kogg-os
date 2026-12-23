@@ -573,7 +573,7 @@ public final class HomeActivity extends Activity {
             weighted(sizes,v,1,-1,i==0?0:6);hit(v,null,()->{prefs.edit().putInt("iconDelta",delta).apply();bindPins();close();});
         }
         heading(group,"System");
-        row(group,"control","Add KOGG controls tile","Open the panel from Android Quick Settings",()->PanelTile.request(this));
+        row(group,"control","Add KOGG panel tile","Open the panel from Android Quick Settings",()->PanelTile.request(this));
         row(group,"bell","Add KOGG inbox tile","Open notifications from Android Quick Settings",()->InboxTile.request(this));
         row(group,"up","KOGG-OS updates","Version, signed updates and Android settings",this::updatesPage);
         row(group,"settings","Phone settings","Apps, accessibility, privacy and more",this::settingsPage);
@@ -583,7 +583,7 @@ public final class HomeActivity extends Activity {
     }
     private void settingsPage(){
         LinearLayout group=page("settings","Phone settings");
-        row(group,"control","Add KOGG controls tile","Access the panel from Android Quick Settings",()->PanelTile.request(this));
+        row(group,"control","Add KOGG panel tile","Access the panel from Android Quick Settings",()->PanelTile.request(this));
         row(group,"bell","Add KOGG inbox tile","Open notifications from Android Quick Settings",()->InboxTile.request(this));
         row(group,"mini","Mini screen","Controls, notifications and rotation",this::miniScreen);
         row(group,"type","Interface font",KoggType.names[KoggType.choice()],this::typePage);

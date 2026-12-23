@@ -87,11 +87,23 @@ boot() {
 }
 package=dev.rearclock.play20c
 boot 1
-shell cmd overlay list | grep 'dev.kogg' | tee -a image-results/report.txt || true
-shell cmd overlay lookup android android:string/config_bodyFontFamily | tee -a image-results/report.txt || true
-shell cmd overlay lookup com.android.systemui com.android.systemui:dimen/qs_corner_radius | tee -a image-results/report.txt || true
-shell settings get secure sysui_qs_tiles | tee -a image-results/report.txt
-shell cmd package query-activities --brief --components -a com.android.settings.action.EXTRA_SETTINGS -p "$package" | tee -a image-results/report.txt
+resources() {
+  local overlays tiles components
+  overlays=$(shell cmd overlay list | grep 'dev.kogg')
+  report "$overlays"
+  grep -Fx '[x] dev.kogg.framework' <<< "$overlays"
+  grep -Fx '[x] dev.kogg.systemui' <<< "$overlays"
+  shell cmd overlay lookup android android:string/config_bodyFontFamily | grep -Fx kogg-nunito-expanded | tee -a image-results/report.txt
+  shell cmd overlay lookup com.android.systemui com.android.systemui:dimen/qs_corner_radius | grep -Fx 22.0dip | tee -a image-results/report.txt
+  tiles=$(shell settings get secure sysui_qs_tiles)
+  report "$tiles"
+  [[ "$tiles" == "internet,bt,custom($package/.PanelTile),custom($package/.RearTile),"* ]]
+  components=$(shell cmd package query-activities --brief --components -a com.android.settings.action.EXTRA_SETTINGS -p "$package")
+  report "$components"
+  grep -Fx "$package/.MainActivity" <<< "$components"
+  grep -Fx "$package/.MiniAlertSettings" <<< "$components"
+}
+resources
 shell cmd role get-role-holders android.app.role.HOME
 if [[ "$(shell cmd role get-role-holders android.app.role.HOME)" != "$package" ]]; then
   shell cmd package set-home-activity --user 0 "$package/.HomeActivity"
@@ -103,12 +115,31 @@ screenshot home
 shell am start -W -a android.settings.DISPLAY_SETTINGS
 sleep 2
 screenshot display
+for step in 1 2 3; do
+  shell input swipe 370 1350 370 255 440
+  sleep 1
+  shell uiautomator dump --compressed /data/local/tmp/kogg-display.xml
+  if shell cat /data/local/tmp/kogg-display.xml | grep -F 'text="Mini screen"' > /dev/null; then
+    report "Mini screen row visible in Android Display settings"
+    break
+  fi
+done
+screenshot display-more
 shell am start -W -a android.settings.DEVICE_INFO_SETTINGS
 sleep 2
 screenshot about
 shell cmd statusbar expand-settings
 sleep 3
 screenshot shade
+shell cmd statusbar click-tile "$package/.PanelTile"
+for attempt in {1..12}; do
+  sleep 1
+  if shell dumpsys activity "$package/.HomeActivity" | grep -F "$package.QuickPanel" > /dev/null; then break; fi
+done
+shell dumpsys activity "$package/.HomeActivity" | grep -F "$package.QuickPanel" | cut -c1-180
+report "Android Quick Settings opened the KOGG panel"
+sleep 1
+screenshot panel
 shell cmd statusbar collapse
 shell am start -W -a android.intent.action.MAIN -c android.intent.category.HOME
 shell settings put global overlay_display_devices '296x240/213,secure,own_content_only'
@@ -120,6 +151,14 @@ rear() {
 }
 rear
 screenshot dual
+clock_test() {
+  python3 -B platform/avd/check_clock.py emulator-5554 "$1"
+  screenshot "clock-$1"
+  report "Clock Studio confirmed Stacked with a nondefault rotation ($1)"
+  shell am start -W -a android.intent.action.MAIN -c android.intent.category.HOME
+  sleep 2
+}
+clock_test select
 shell sync
 shell reboot -p || true
 for attempt in {1..30}; do
@@ -136,6 +175,23 @@ shell cmd role get-role-holders android.app.role.HOME | grep -Fx "$package"
 shell dumpsys activity activities | grep 'topResumedActivity' | grep -F "$package/.HomeActivity"
 rear
 screenshot reboot
+resources
+clock_test restored
+shell am start -W -a "$package.NOTIFICATION_SETTINGS" -n "$package/.MiniAlertSettings"
+sleep 3
+shell uiautomator dump --compressed /data/local/tmp/kogg-alerts.xml
+for title in "Notification access" "Message pop-ups" "Previews &amp; voice replies"; do
+  shell cat /data/local/tmp/kogg-alerts.xml | grep -F "$title" > /dev/null
+done
+screenshot alert-settings
+report "Mini screen alerts opened notification controls after the second boot"
+shell input keyevent KEYCODE_BACK
+sleep 1
+shell am start -W -a com.android.settings.action.EXTRA_SETTINGS -n "$package/.MainActivity"
+sleep 2
+shell dumpsys activity activities | grep 'topResumedActivity' | grep -F "$package/.MainActivity"
+screenshot mini-settings
+report "Mini screen opened the built-in preferences after the second boot"
 report "Two full boots, Home retained and simulated rear window restored. No APK installed during testing."
 python3 platform/bundle/pack.py "$KOGG_BASE/system.img" "$sys/system.img" "$sys/VerifiedBootParams.textproto" image-delta
 cat image-results/report.txt >> "$GITHUB_STEP_SUMMARY"

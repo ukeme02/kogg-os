@@ -12,8 +12,10 @@ from unittest.mock import patch
 from zipfile import ZipFile, ZIP_DEFLATED
 
 import assemble
+import boot_virtual
 import delta
 import pack
+import verify_archive
 
 
 def logical_table(disk, vendor_start):
@@ -88,6 +90,9 @@ class BundleTest(unittest.TestCase):
             offset = delta.INDEX.unpack_from(data, index)[0] * delta.BLOCK
             self.assertFalse(self.target <= offset < self.target + delta.VENDOR_SIZE)
         self.assemble()
+        proof = verify_archive.verify(self.sdk, self.directory, self.out)
+        self.assertEqual(proof["system_sha256"], delta.digest(self.built))
+        self.assertEqual(proof["logical_partitions"]["vendor"], [self.target, delta.VENDOR_SIZE])
         with ZipFile(self.out) as result, ZipFile(self.sdk) as source:
             self.assertEqual(result.namelist(), source.namelist())
             self.assertEqual(result.read(assemble.SYSTEM), self.built.read_bytes())
@@ -156,6 +161,31 @@ class BundleTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Rebuilt system.img"):
             self.assemble()
         self.assertFalse(self.out.exists())
+
+    def test_verify_requires_original_base(self):
+        self.pack()
+        self.assemble()
+        self.sdk_zip(self.built.read_bytes())
+        with self.assertRaisesRegex(ValueError, "original SDK"):
+            verify_archive.verify(self.sdk, self.directory, self.out)
+
+    def test_incomplete_extraction_and_second_launch(self):
+        self.pack()
+        self.assemble()
+        profile = self.root / "avd"
+        with patch("boot_virtual.shutil.disk_usage") as usage:
+            usage.return_value.free = 10 * 1024**3
+            with self.assertRaises((OSError, ValueError)):
+                boot_virtual.boot(self.out, self.directory, profile, None, True)
+            self.assertFalse((profile / "images").exists())
+            with ZipFile(self.out, "a") as z:
+                for name in ("kernel-ranchu", "ramdisk.img", "vendor.img", "build.prop", "source.properties"):
+                    z.writestr("x86_64/" + name, b"test")
+            for _ in range(2):
+                boot_virtual.boot(self.out, self.directory, profile, None, True)
+            (profile / "images/x86_64/vendor.img").unlink()
+            with self.assertRaises((OSError, ValueError)):
+                boot_virtual.boot(self.out, self.directory, profile, None, True)
 
     def test_reject_unsafe_archive_and_unaligned_disk(self):
         self.pack()
