@@ -1,0 +1,44 @@
+name: KOGG virtual system image
+on:
+  workflow_dispatch:
+    inputs:
+      task:
+        description: Inspect the platform layout or build and cold-boot the development image
+        required: true
+        type: choice
+        default: build
+        options:
+          - inspect
+          - build
+
+permissions:
+  contents: read
+
+jobs:
+  android-image:
+    if: github.event.repository.private == false && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Prepare the x86_64 AOSP emulator target
+        env:
+          KOGG_HOST: ${{ runner.environment }}
+        run: bash platform/image/prepare.sh
+      - name: Assemble and cold-boot the KOGG system
+        if: inputs.task == 'build'
+        env:
+          KOGG_HOST: ${{ runner.environment }}
+        run: bash platform/image/build.sh
+      - name: Save the build record and guest screenshots
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: kogg-image-report
+          path: |
+            image-results/*.txt
+            image-results/*.png
+          if-no-files-found: warn
+          retention-days: 7
