@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="quick_settings_tiles_default" translatable="false">internet,bt,custom(dev.rearclock.play20c/.PanelTile),custom(dev.rearclock.play20c/.RearTile),flashlight,dnd,alarm,airplane,controls,wallet,rotation,battery,cast,screenrecord,mictoggle,cameratoggle,custom(com.android.permissioncontroller/.permission.service.v33.SafetyCenterQsTileService)</string>
+    <string name="quick_settings_tiles_new_default" translatable="false">internet,bt,custom(dev.rearclock.play20c/.PanelTile),custom(dev.rearclock.play20c/.RearTile),dnd,cast,flashlight,airplane,rotation,wallet,alarm,controls,screenrecord,battery</string>
+</resources>

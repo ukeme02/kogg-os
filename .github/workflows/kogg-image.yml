@@ -42,3 +42,14 @@ jobs:
             image-results/*.png
           if-no-files-found: warn
           retention-days: 7
+      - name: Export the verified development image changes only
+        if: success() && inputs.task == 'build'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: kogg-x86_64-dev-delta
+          path: |
+            image-delta/manifest.json
+            image-delta/VerifiedBootParams.textproto
+            image-delta/system.delta.gz
+          if-no-files-found: error
+          retention-days: 7
