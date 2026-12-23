@@ -14,6 +14,12 @@ python3 -B platform/bundle/assemble.py x86_64-36_r02.zip delta local-kogg-x86_64
 
 The new archive preserves the other SDK members, reconstructs `x86_64/system.img` and uses that build’s `x86_64/VerifiedBootParams.textproto`. Existing output files are never overwritten. Keep this reconstructed archive private.
 
+Check all ZIP entries against the verified original and the matching build record. Follow the [emulator instructions](../image/README.md) to start the result.
+
+```sh
+python3 -B platform/bundle/verify_archive.py x86_64-36_r02.zip delta local-kogg-x86_64.zip
+```
+
 ## Package a development build
 
 Use the unmodified SDK disk, the completed same-size development disk, the matching public emulator boot parameters and an empty or new output folder.

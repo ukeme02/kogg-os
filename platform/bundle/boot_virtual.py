@@ -7,12 +7,50 @@ import platform
 import shutil
 import subprocess
 from tempfile import TemporaryDirectory
+import time
 from zipfile import ZipFile
 
 import assemble
 import delta
 
 NAME = "KoggVirtual16"
+PORT = "5580"
+APP = "dev.rearclock.play20c"
+
+
+def setup_dual(adb, process, env):
+    """Reproduce the test runner's first setup on the local virtual phone only."""
+    def guest(*args):
+        return subprocess.run([str(adb), "-s", "emulator-" + PORT, *args], env=env,
+                              capture_output=True, text=True, check=True, timeout=12).stdout.strip()
+
+    def shell(*args):
+        return guest("shell", *args)
+
+    deadline = time.monotonic() + 300
+    while time.monotonic() < deadline and process.poll() is None:
+        try:
+            if shell("getprop", "sys.boot_completed") == "1":
+                break
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
+            pass
+        time.sleep(2)
+    else:
+        raise RuntimeError("KOGG emulator did not start on port " + PORT)
+    delta.require(guest("emu", "avd", "name").splitlines()[:1] == [NAME], "Unexpected AVD")
+    delta.require(shell("getprop", "ro.kernel.qemu") == "1" or shell("getprop", "ro.boot.qemu") == "1",
+                  "Expected an emulator")
+    delta.require(shell("getprop", "ro.product.model") == "KOGG-OS Virtual Phone"
+                  and shell("getprop", "ro.product.cpu.abi") == "x86_64", "Unexpected virtual product")
+    delta.require(shell("cat", "/product/etc/kogg-release").startswith("KOGG-OS 0.1-dev\n"),
+                  "Missing development release record")
+    delta.require(process.poll() is None, "Emulator closed")
+    shell("cmd", "package", "set-home-activity", "--user", "0", APP + "/.HomeActivity")
+    shell("settings", "put", "global", "overlay_display_devices", "296x240/213,secure,own_content_only")
+    shell("am", "start", "-W", "-a", "android.intent.action.MAIN", "-c", "android.intent.category.HOME")
+    delta.require(shell("cmd", "role", "get-role-holders", "android.app.role.HOME") == APP,
+                  "Choose KOGG-OS in the guest's default apps")
+    print("Selected KOGG Home and requested the 296 × 240 virtual display.", flush=True)
 
 
 def check_disk(system, manifest):
@@ -24,7 +62,7 @@ def check_disk(system, manifest):
                   "Unexpected boot parameters")
 
 
-def boot(archive, bundle, home, sdk, extract_only):
+def boot(archive, bundle, home, sdk, extract_only, dual=False):
     meta = delta.read_manifest(bundle)
     system = home / "images" / "x86_64"
     if not system.is_dir():
@@ -70,7 +108,20 @@ def boot(archive, bundle, home, sdk, extract_only):
     args = [str(emulator), "-avd", NAME, "-sysdir", str(system), "-system", str(system / "system.img"),
             "-no-snapshot", "-no-metrics", "-gpu", "swiftshader", "-accel", "on", "-cores", "2",
             "-memory", "3072", "-camera-back", "none", "-camera-front", "none"]
-    subprocess.run(args, check=True, env=env)
+    if not dual:
+        subprocess.run(args, check=True, env=env)
+        return
+    adb = sdk / "platform-tools" / ("adb.exe" if osname == "Windows" else "adb")
+    delta.require(adb.is_file(), "Install Android SDK platform-tools first")
+    with subprocess.Popen(args + ["-port", PORT], env=env) as process:
+        try:
+            setup_dual(adb, process, env)
+        except BaseException:
+            if process.poll() is None:
+                process.terminate()
+            raise
+        if process.wait():
+            raise RuntimeError("Emulator exited with a failure")
 
 
 if __name__ == "__main__":
@@ -80,5 +131,7 @@ if __name__ == "__main__":
     parser.add_argument("home", type=Path, help="New local emulator work directory")
     parser.add_argument("--sdk", default=os.environ.get("ANDROID_HOME"))
     parser.add_argument("--extract-only", action="store_true")
+    parser.add_argument("--setup-dual", action="store_true",
+                        help="Select KOGG Home and enable a simulated rear display in the new virtual device")
     args = parser.parse_args()
-    boot(args.archive, args.bundle, args.home.resolve(), args.sdk, args.extract_only)
+    boot(args.archive, args.bundle, args.home.resolve(), args.sdk, args.extract_only, args.setup_dual)

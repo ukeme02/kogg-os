@@ -2,13 +2,15 @@
 
 **Version 1.3.2 · Build 9** · [Download the signed APK](https://github.com/ukeme02/kogg-os/releases/download/v1.3.2/KOGG-OS.apk) · [Try the web demo](https://kogg-os.pages.dev/#mini-screen) · [Changelog](CHANGELOG.md)
 
-KOGG-OS is an Android launcher and mini screen companion for the **HONOR Play20C**. Use the back display to frame a selfie with the rear camera, check a message, change the music or start a timer. Your Android firmware, lock screen and system settings stay in place.
+The **HONOR Play20C** release is an Android launcher and mini screen companion. Use the back display to frame a selfie with the rear camera, check a message, change the music or start a timer. Your Android firmware, lock screen and system settings stay in place.
 
 ## Android platform development
 
+**[KOGG-OS 0.1-dev](platform/image/README.md)** is a bootable Android 16 system image for an x86_64 emulator. A new product partition includes KOGG Home, Settings shortcuts, SystemUI resources, Nunito Sans Expanded and a boot animation. [Two cold boots passed](https://github.com/ukeme02/kogg-os/actions/runs/51342955331) on a Linux runner with the prebuilt AOSP emulator kernel, framework and vendor files. The emulator saved the Home choice and restored the simulated rear window. Never flash an emulator image to a handset.
+
 Run the [Android emulator lab](platform/avd/README.md) to test the signed release or build the current platform app with both Settings shortcuts on Android 16 or 17. The [GitHub workflow](https://github.com/ukeme02/kogg-os/actions/workflows/android-lab.yml) uses a temporary virtual phone with Play20C display sizes and saves screenshots and test results.
 
-The [KOGG-OS virtual phone](platform/README.md) is an experimental Android 16 system target for Cuttlefish. It integrates KOGG Home, a Mini screen entry in Display settings, Quick Settings defaults, notification styling and Nunito Sans Expanded framework resources. A complete build and boot test are pending. The signed APK remains the installable release for the Play20C.
+The separate [Cuttlefish source target](platform/README.md) integrates these changes into an AOSP source tree. Its complete build and boot test are pending. The signed APK remains the installable release for the Play20C.
 
 ## Get started
 

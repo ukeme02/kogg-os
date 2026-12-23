@@ -23,4 +23,10 @@ python3 -B platform/bundle/verify_archive.py x86_64-36_r02.zip delta local-kogg-
 python3 -B platform/bundle/boot_virtual.py local-kogg-x86_64.zip delta ./kogg-avd --sdk /path/to/android-sdk
 ```
 
-Use a new work folder per build. The helper creates a separate emulator profile and checks its disk before launch. It doesn't use ADB or access phones. Choose KOGG Home on the first boot if prompted. The secondary display is simulated by the CI harness. The desktop helper starts the main display only. A real rear panel still needs compatible hardware and vendor support.
+Use a new work folder per build. The helper creates a separate emulator profile and checks its disk before launch. The default launch starts the main display. Choose KOGG-OS on the first boot if prompted. If Launcher3 starts automatically, use **Settings → Apps → Default apps → Home app → KOGG-OS**.
+
+For a simulated mini screen, install Android SDK platform-tools and append `--setup-dual` to the boot command. This chooses KOGG Home and sets up a 296 × 240 display on the virtual phone. Keep emulator port 5580 free. This mode sends ADB commands only to `emulator-5580` and checks its name, architecture, virtual product and release marker before changing guest settings. The settings persist in that emulator profile. A real rear panel still needs compatible hardware and vendor support.
+
+## Boot evidence
+
+The [first successful run](https://github.com/ukeme02/kogg-os/actions/runs/51342955331) booted disk `130b3b1408f70fedcccacf442e5803577ebbbf6a22f85a3e84eaaadc19993d48` twice. The product release record matched the commit. Android found KOGG Home under `/product/app` with system status, selected both custom overlays, and used the new Quick Settings layout. The test selected Home on first setup. Home and the simulated rear window returned on the second boot. The protected presentation is black in screenshots. The window check confirms that Android drew a surface, without evaluating the rear screen's pixels or touch input.

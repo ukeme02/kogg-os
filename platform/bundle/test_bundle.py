@@ -8,7 +8,7 @@ from pathlib import Path
 import struct
 from tempfile import TemporaryDirectory
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 from zipfile import ZipFile, ZIP_DEFLATED
 
 import assemble
@@ -28,6 +28,30 @@ def logical_table(disk, vendor_start):
         sector = (vendor_start - 2 * delta.CHUNK) // 512 if label == "vendor" else 512 + i*8
         length = delta.VENDOR_SIZE // 512 if label == "vendor" else 8
         struct.pack_into("<QIQI", disk, pos + 128 + 260 + 24*i, length, 0, sector, 0)
+
+
+class EmulatorSetupTest(unittest.TestCase):
+    def test_setup_is_limited_to_the_expected_virtual_product(self):
+        responses = ["1", boot_virtual.NAME + "\nOK", "1", "KOGG-OS Virtual Phone", "x86_64",
+                     "KOGG-OS 0.1-dev\nAOSP 16 emulator x86_64", "", "", "", boot_virtual.APP]
+        process = Mock()
+        process.poll.return_value = None
+        for bad in [1, 2, 3, 4, 5, None]:
+            answers = responses.copy()
+            if bad is not None:
+                answers[bad] = "other"
+                if bad == 2:
+                    answers.insert(3, "0")
+            with patch("boot_virtual.subprocess.run", side_effect=[Mock(stdout=s) for s in answers]) as run:
+                if bad is not None:
+                    with self.assertRaises(ValueError):
+                        boot_virtual.setup_dual("adb", process, {})
+                else:
+                    boot_virtual.setup_dual("adb", process, {})
+                calls = [c.args[0] for c in run.call_args_list]
+                self.assertTrue(all(a[:3] == ["adb", "-s", "emulator-5580"] for a in calls))
+                writes = [a for a in calls if "set-home-activity" in a or "put" in a]
+                self.assertEqual(len(writes), 0 if bad is not None else 2)
 
 
 class BundleTest(unittest.TestCase):

@@ -1,4 +1,6 @@
-# KOGG-OS virtual phone
+# KOGG-OS Cuttlefish source target
+
+For the **boot-tested Android 16 development image**, see the [x86_64 emulator product](image/README.md). It uses a prebuilt AOSP base. This page covers the separate source build.
 
 **Android 16 engineering preview · x86_64 Cuttlefish only**
 
@@ -12,7 +14,7 @@ For an app test on a prebuilt Android 16 or 17 image, use the [Android emulator 
 | --- | --- | --- |
 | Home | Compile the app in this repository as an ordinary product app using Soong. Keep Launcher3 Quickstep for Recents and fallback. | Select KOGG and test Home, Back, recent apps and gestures. |
 | Settings | The [product manifest](settings/README.md) adds Mini screen under Display and Mini screen alerts under Notifications → Privacy. | Confirm that the alert link scrolls to notification controls. Check Back and primary profile visibility for both shortcuts. |
-| Quick Settings | Add KOGG controls and Mini screen after Internet and Bluetooth in both AOSP default layouts. Offer KOGG inbox through Edit. | Confirm the three actions on a fresh user, including after a restart. Existing user layouts are preserved. |
+| Quick Settings | Add KOGG panel and Mini screen after Internet and Bluetooth in both AOSP default layouts. Offer KOGG inbox through Edit. | Confirm the three actions on a fresh user, including after a restart. Existing user layouts are preserved. |
 | Notifications | Adjust compact panel margins, card corners and quick tile spacing with SystemUI resources. Keep Android's notification service, lock-screen redaction and permission model. | Check clipped text, expanded alerts, reply, grouping and lock behavior. |
 | Type | Register the bundled [Nunito Sans](../app/assets/OFL.txt) variable font at width 125 for framework body and headline resources. Keep script fallback. | Check text shaping and common languages at normal and large font scales. Apps can use their own typefaces. |
 | Updates | Include an optional development A/B OTA target and a local package checker. | Test installation, reboot, rollback and data retention on disposable guests. |
