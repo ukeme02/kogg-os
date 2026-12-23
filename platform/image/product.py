@@ -43,7 +43,7 @@ def populate(work):
     def label(path, mode):
         fs(f"set_inode_field {path} mode {mode}", True)
         fs(f"ea_set -f {context} {path} security.selinux", True)
-        if "u:object_r:system_file:s0" not in fs("ea_list " + path):
+        if "u:object_r:system_file:s0" not in fs(f"ea_list {path}"):
             raise RuntimeError("SELinux label not written for " + path)
 
     def put(src, path, replace=False):
