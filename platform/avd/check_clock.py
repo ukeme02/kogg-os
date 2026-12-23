@@ -3,6 +3,7 @@
 import re
 import subprocess
 import sys
+import time
 import xml.etree.ElementTree as ET
 
 APP = "dev.rearclock.play20c"
@@ -17,12 +18,22 @@ def shell(*args):
 
 def studio():
     path = "/data/local/tmp/kogg-clock.xml"
-    shell("rm", "-f", path)
-    shell("uiautomator", "dump", "--compressed", path)
-    tree = ET.fromstring(shell("cat", path))
-    nodes = [n for n in tree.iter("node") if n.get("package") == APP]
-    if not any(n.get("text") == "Clock Studio" for n in nodes):
-        raise RuntimeError("Clock Studio is not in the foreground")
+    # UIAutomator can exit successfully without a new dump while the guest
+    # is settling after a cold boot. Repeat only the read, never a tap.
+    for attempt in range(5):
+        shell("rm", "-f", path)
+        try:
+            shell("uiautomator", "dump", "--compressed", path)
+            tree = ET.fromstring(shell("cat", path))
+            nodes = [n for n in tree.iter("node") if n.get("package") == APP]
+            if not any(n.get("text") == "Clock Studio" for n in nodes):
+                raise RuntimeError("Clock Studio is not in the foreground")
+            break
+        except (ET.ParseError, subprocess.CalledProcessError, subprocess.TimeoutExpired, RuntimeError) as err:
+            print("Waiting for Clock Studio", attempt + 1, str(err), flush=True)
+            if attempt == 4:
+                raise
+            time.sleep(2)
     for node in nodes:
         description = node.get("content-desc", "")
         if description.startswith("Rotate clock"):

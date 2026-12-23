@@ -53,6 +53,15 @@ adb start-server
 guest() { adb -s emulator-5554 "$@"; }
 shell() { guest shell "$@"; }
 screenshot() { guest exec-out screencap -p > "image-results/$1.png"; }
+dump_ui() {
+  local path="$1"
+  for attempt in {1..4}; do
+    shell rm -f "$path"
+    if shell uiautomator dump --compressed "$path" && shell test -s "$path"; then return; fi
+    sleep 2
+  done
+  return 1
+}
 cleanup() {
   if [[ $? != 0 ]]; then
     tail -45 "$work/emulator.log" | cut -c1-200 || true
@@ -118,7 +127,7 @@ screenshot display
 for step in 1 2 3; do
   shell input swipe 370 1350 370 255 440
   sleep 1
-  shell uiautomator dump --compressed /data/local/tmp/kogg-display.xml
+  dump_ui /data/local/tmp/kogg-display.xml
   if shell cat /data/local/tmp/kogg-display.xml | grep -F 'text="Mini screen"' > /dev/null; then
     report "Mini screen row visible in Android Display settings"
     break
@@ -152,6 +161,7 @@ rear() {
 rear
 screenshot dual
 clock_test() {
+  sleep 3
   python3 -B platform/avd/check_clock.py emulator-5554 "$1"
   screenshot "clock-$1"
   report "Clock Studio confirmed Stacked with a nondefault rotation ($1)"
@@ -179,7 +189,7 @@ resources
 clock_test restored
 shell am start -W -a "$package.NOTIFICATION_SETTINGS" -n "$package/.MiniAlertSettings"
 sleep 3
-shell uiautomator dump --compressed /data/local/tmp/kogg-alerts.xml
+dump_ui /data/local/tmp/kogg-alerts.xml
 for title in "Notification access" "Message pop-ups" "Previews &amp; voice replies"; do
   shell cat /data/local/tmp/kogg-alerts.xml | grep -F "$title" > /dev/null
 done
