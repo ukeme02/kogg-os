@@ -1,0 +1,12 @@
+// Only the ARM64 product requests this read-only test tool.
+cc_binary {
+    name: "kogg-profile",
+    srcs: ["kogg-profile.c"],
+    sdk_version: "33",
+    compile_multilib: "64",
+    product_specific: true,
+    enabled: false,
+    arch: {
+        arm64: { enabled: true },
+    },
+}
